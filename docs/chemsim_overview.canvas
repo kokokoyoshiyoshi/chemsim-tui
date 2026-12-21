@@ -1,0 +1,237 @@
+{
+  "nodes": [
+    {
+      "id": "group-start",
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "width": 1160,
+      "height": 290,
+      "color": "5",
+      "label": "① どこから触る？（4つの入り口）"
+    },
+    {
+      "id": "group-plant",
+      "type": "group",
+      "x": 0,
+      "y": 350,
+      "width": 1160,
+      "height": 340,
+      "color": "2",
+      "label": "② プラントの中身（CO₂を捕まえて離すループ）"
+    },
+    {
+      "id": "group-engine",
+      "type": "group",
+      "x": 0,
+      "y": 750,
+      "width": 1160,
+      "height": 310,
+      "color": "6",
+      "label": "③ 裏側の計算エンジン（3ステップで答えを出す）"
+    },
+    {
+      "id": "node-tldr",
+      "type": "text",
+      "x": 0,
+      "y": -220,
+      "width": 1160,
+      "height": 170,
+      "color": "4",
+      "text": "# ChemSim TUI 全体マップ（30秒でわかるまとめ）\n\n- **一言でいうと**：工場の排ガスから **CO₂ を捕まえる装置** をパソコンの中で実験できるシミュレータ\n- **見るべき数値は2つだけ**：① **CO₂ 回収率**（目標 90% 以上）と ② **燃費 SRD**（GJ/tCO₂・低いほど優秀）\n- **迷ったら**：まず `chemsim-tui`（方向キー＋Enter）を開くか、`--bundle-dir` で Obsidian へ出力すれば OK！"
+    },
+    {
+      "id": "ui-web",
+      "type": "text",
+      "x": 30,
+      "y": 60,
+      "width": 255,
+      "height": 195,
+      "color": "5",
+      "text": "### Obsidian 連携（Canvas / Bundle）\n前提と結果をまとめて可視化\n\n- 出力：`chemsim-tui --bundle-dir ...`\n- `.canvas` / `report.md` / `streams.csv`\n- Obsidian Vault でそのまま閲覧"
+    },
+    {
+      "id": "ui-tui",
+      "type": "text",
+      "x": 315,
+      "y": 60,
+      "width": 255,
+      "height": 195,
+      "color": "4",
+      "text": "### Textual TUI（軽量・IME対応）\n全角のまま方向キー＋Enterで操作\n\n- `chemsim_cli.py tui --preset ...`\n- ユニット追加・フロー接続\n- 目標（回収率/SRD）の自動計算もOK"
+    },
+    {
+      "id": "ui-cli",
+      "type": "text",
+      "x": 600,
+      "y": 60,
+      "width": 255,
+      "height": 195,
+      "color": "3",
+      "text": "### CLI（1行コマンド）\n自動処理・最軽量（約 79 MB）\n\n- `simulate`: 1回計算\n- `objectives`: 目標判定・逆算\n- `sweep`: 最適条件探し"
+    },
+    {
+      "id": "ui-export",
+      "type": "text",
+      "x": 885,
+      "y": 60,
+      "width": 245,
+      "height": 195,
+      "color": "6",
+      "text": "### 図出力（Canvas / D2）\nブラウザ不要で図だけ作成\n\n- `export-canvas`: `.canvas` 出力\n- `export-d2`: `.d2` / SVG 出力\n- 資料やメモにそのまま貼れる"
+    },
+    {
+      "id": "plant-abs",
+      "type": "text",
+      "x": 40,
+      "y": 420,
+      "width": 255,
+      "height": 230,
+      "color": "5",
+      "text": "### 1. 吸収塔（Absorber）\n**たとえ：CO₂を吸うスポンジ**\n\n- 下から排ガス、上から冷たいアミン液（約40℃）\n- 液が CO₂ を化学反応で吸い取る\n- 塔頂から **きれいなガス** が出る"
+    },
+    {
+      "id": "plant-hx",
+      "type": "text",
+      "x": 355,
+      "y": 420,
+      "width": 245,
+      "height": 230,
+      "color": "2",
+      "text": "### 2. 熱交換器（HX）\n**たとえ：お湯の使い回し**\n\n- 再生塔から戻る熱い液の熱を、これから温めたい液へ移す\n- これがあるおかげで蒸気（燃料）を大きく節約できる"
+    },
+    {
+      "id": "plant-str",
+      "type": "text",
+      "x": 660,
+      "y": 420,
+      "width": 255,
+      "height": 230,
+      "color": "1",
+      "text": "### 3. 再生塔（Stripper）\n**たとえ：スポンジを絞るお湯**\n\n- 底を約120℃に加熱して CO₂ を追い出す\n- 塔頂から **高純度 CO₂** を回収\n- きれいになった液はまた吸収塔へ戻る"
+    },
+    {
+      "id": "plant-kpi",
+      "type": "text",
+      "x": 945,
+      "y": 420,
+      "width": 190,
+      "height": 230,
+      "color": "4",
+      "text": "### 結果の2大スコア\n\n1. **CO₂ 回収率 [%]**\n   排ガス中の CO₂ を何％捕まえたか（目安 90%+）\n2. **燃費 SRD**\n   `GJ/tCO₂`（低いほど省エネ！）"
+    },
+    {
+      "id": "eng-thermo",
+      "type": "text",
+      "x": 40,
+      "y": 815,
+      "width": 335,
+      "height": 210,
+      "color": "6",
+      "text": "### STEP 1：物性ルールブック\n「温度・圧力ごとに CO₂ が何％溶けるか」を計算\n\n- **Kent-Eisenberg**：標準・速い（約1〜2秒）\n- **e-NRTL**：厳密なイオン活量モデル\n- **Numba 高速化**（任意 `[fast]`）：最大 8.3 倍"
+    },
+    {
+      "id": "eng-unit",
+      "type": "text",
+      "x": 412,
+      "y": 815,
+      "width": 335,
+      "height": 210,
+      "color": "5",
+      "text": "### STEP 2：機器ごとの収支計算\n「入った量＝出た量」「熱の出入り」を一致させる\n\n- 塔は全段同時に MESH 方程式を解く\n- **Rate-Based** なら充填物の圧力損失＆フラッディングも計算\n- 質量誤差 `< 10⁻⁶` を保証"
+    },
+    {
+      "id": "eng-loop",
+      "type": "text",
+      "x": 785,
+      "y": 815,
+      "width": 335,
+      "height": 210,
+      "color": "4",
+      "text": "### STEP 3：循環収束 ＆ 目標最適化\nループの辻褄が合うまで自動で反復\n\n- **Wegstein 加速法**でテアストリームを収束\n- **Design Spec**：回収率 90% の熱量を自動逆算\n- **Objectives**：ユーザー定義の数式＆合否判定"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-start-plant",
+      "fromNode": "group-start",
+      "fromSide": "bottom",
+      "fromEnd": "none",
+      "toNode": "group-plant",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "フローシートを指定して実行"
+    },
+    {
+      "id": "e-plant-engine",
+      "fromNode": "group-plant",
+      "fromSide": "bottom",
+      "fromEnd": "none",
+      "toNode": "group-engine",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "裏側で物理・化学計算"
+    },
+    {
+      "id": "e-abs-hx",
+      "fromNode": "plant-abs",
+      "fromSide": "right",
+      "fromEnd": "none",
+      "toNode": "plant-hx",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "CO₂満タン液"
+    },
+    {
+      "id": "e-hx-str",
+      "fromNode": "plant-hx",
+      "fromSide": "right",
+      "fromEnd": "none",
+      "toNode": "plant-str",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "温まった液"
+    },
+    {
+      "id": "e-str-abs",
+      "fromNode": "plant-str",
+      "fromSide": "bottom",
+      "fromEnd": "none",
+      "toNode": "plant-abs",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "color": "2",
+      "label": "↺ 冷やして戻す（循環ループ / テア）"
+    },
+    {
+      "id": "e-str-kpi",
+      "fromNode": "plant-str",
+      "fromSide": "right",
+      "fromEnd": "none",
+      "toNode": "plant-kpi",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "結果を集計"
+    },
+    {
+      "id": "e-eng-12",
+      "fromNode": "eng-thermo",
+      "fromSide": "right",
+      "fromEnd": "none",
+      "toNode": "eng-unit",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "物性値・気液平衡"
+    },
+    {
+      "id": "e-eng-23",
+      "fromNode": "eng-unit",
+      "fromSide": "right",
+      "fromEnd": "none",
+      "toNode": "eng-loop",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "全機器を接続して収束"
+    }
+  ]
+}

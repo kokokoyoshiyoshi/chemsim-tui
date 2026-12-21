@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 880" width="1440" height="880" font-family="'Segoe UI', 'Noto Sans JP', system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111c33"/>
+    </linearGradient>
+    <linearGradient id="hdrGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="880" fill="url(#bgGrad)"/>
+
+  <!-- Top Header Banner -->
+  <rect x="28" y="20" width="1384" height="84" rx="14" fill="#13203b" stroke="#243b63" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <rect x="28" y="20" width="1384" height="5" rx="3" fill="url(#hdrGrad)"/>
+  <text x="54" y="57" fill="#f8fafc" font-size="24" font-weight="700">ChemSim TUI 全体アーキテクチャ ＆ 計算ワークフロー（左 → 右の実行順）</text>
+  <text x="54" y="84" fill="#94a3b8" font-size="13.5">純 Python (numpy + scipy + textual) 100% SI 内部単位系 ・ オプション Numba 高速化 ・ 文献データ完全分離 OSS コア</text>
+
+  <!-- Top Right Quick Badges -->
+  <rect x="1030" y="38" width="112" height="44" rx="8" fill="#0f2942" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="1086" y="57" text-anchor="middle" fill="#38bdf8" font-size="16" font-weight="700">20 種</text>
+  <text x="1086" y="73" text-anchor="middle" fill="#cbd5e1" font-size="10.5">単位操作</text>
+
+  <rect x="1154" y="38" width="112" height="44" rx="8" fill="#0f2e2b" stroke="#059669" stroke-width="1.2"/>
+  <text x="1210" y="57" text-anchor="middle" fill="#34d399" font-size="16" font-weight="700">13 種</text>
+  <text x="1210" y="73" text-anchor="middle" fill="#cbd5e1" font-size="10.5">充填剤カタログ</text>
+
+  <rect x="1278" y="38" width="114" height="44" rx="8" fill="#271a3f" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="1335" y="57" text-anchor="middle" fill="#c084fc" font-size="16" font-weight="700">5.2–8.3×</text>
+  <text x="1335" y="73" text-anchor="middle" fill="#cbd5e1" font-size="10.5">Numba 高速化</text>
+
+  <!-- ==================== STAGE 1: INPUTS & DATA ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="128" width="286" height="545" rx="14" fill="#101c34" stroke="#0284c7" stroke-width="1.8"/>
+    <rect x="28" y="128" width="286" height="42" rx="14" fill="#0c4a6e"/>
+    <rect x="28" y="156" width="286" height="14" fill="#0c4a6e"/>
+    <circle cx="52" cy="149" r="12" fill="#38bdf8"/>
+    <text x="52" y="154" text-anchor="middle" fill="#0b1120" font-size="13" font-weight="800">1</text>
+    <text x="72" y="154" fill="#f0f9ff" font-size="15" font-weight="700">入力・前提（データ層）</text>
+  </g>
+
+  <!-- Stage 1 Cards -->
+  <rect x="44" y="186" width="254" height="114" rx="10" fill="#172642" stroke="#1e3a5f"/>
+  <text x="58" y="208" fill="#38bdf8" font-size="13" font-weight="700">① データパック（3階層分離）</text>
+  <text x="58" y="228" fill="#e2e8f0" font-size="11.5">• synthetic_demo.json（純OSS・同梱）</text>
+  <text x="58" y="246" fill="#e2e8f0" font-size="11.5">• 外部データパック（任意追加）</text>
+  <text x="58" y="264" fill="#e2e8f0" font-size="11.5">• local/（ユーザー独自溶媒・充填剤）</text>
+  <text x="58" y="284" fill="#94a3b8" font-size="10.5">→ Python コア内は文献定数ゼロ</text>
+
+  <rect x="44" y="314" width="254" height="122" rx="10" fill="#172642" stroke="#1e3a5f"/>
+  <text x="58" y="336" fill="#38bdf8" font-size="13" font-weight="700">② 新規溶媒フィッティング</text>
+  <text x="58" y="356" fill="#e2e8f0" font-size="11.5">• 実験 CSV（VLE / 密度 / 粘度 / 吸収熱）</text>
+  <text x="58" y="374" fill="#e2e8f0" font-size="11.5">• DFT / pKa → ln K(T) 換算</text>
+  <text x="58" y="392" fill="#e2e8f0" font-size="11.5">• e-NRTL イオン対 τ 一括フィット</text>
+  <text x="58" y="410" fill="#34d399" font-size="11" font-weight="600">→ import-solvent で1コマンド登録</text>
+  <text x="58" y="426" fill="#94a3b8" font-size="10">（°C/bar/kPa/wt% を自動 SI 正規化）</text>
+
+  <rect x="44" y="450" width="254" height="100" rx="10" fill="#172642" stroke="#1e3a5f"/>
+  <text x="58" y="472" fill="#38bdf8" font-size="13" font-weight="700">③ 境界条件・充填剤仕様</text>
+  <text x="58" y="492" fill="#e2e8f0" font-size="11.5">• 任意の排ガス組成・温度・圧力</text>
+  <text x="58" y="510" fill="#e2e8f0" font-size="11.5">• 規則充填・不規則充填・シーブトレイ</text>
+  <text x="58" y="528" fill="#e2e8f0" font-size="11.5">• 独自の充填剤カタログを JSON 追加可</text>
+
+  <rect x="44" y="564" width="254" height="94" rx="10" fill="#172642" stroke="#1e3a5f"/>
+  <text x="58" y="586" fill="#38bdf8" font-size="13" font-weight="700">④ パラメトリック CSV 表</text>
+  <text x="58" y="606" fill="#e2e8f0" font-size="11.5">• _MW / _bar / _C / _wt_pct 自動変換</text>
+  <text x="58" y="624" fill="#e2e8f0" font-size="11.5">• target_capture_pct ケース別目標</text>
+  <text x="58" y="642" fill="#e2e8f0" font-size="11.5">• 制約条件・カスタム KPI 式</text>
+
+  <!-- Arrow Stage 1 -> Stage 2 -->
+  <line x1="316" y1="400" x2="352" y2="400" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrowCyan)"/>
+
+  <!-- ==================== STAGE 2: CORE SIMULATION ENGINE ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="358" y="128" width="356" height="545" rx="14" fill="#101c34" stroke="#10b981" stroke-width="1.8"/>
+    <rect x="358" y="128" width="356" height="42" rx="14" fill="#065f46"/>
+    <rect x="358" y="156" width="356" height="14" fill="#065f46"/>
+    <circle cx="382" cy="149" r="12" fill="#34d399"/>
+    <text x="382" y="154" text-anchor="middle" fill="#0b1120" font-size="13" font-weight="800">2</text>
+    <text x="402" y="154" fill="#ecfdf5" font-size="15" font-weight="700">コア計算エンジン（物理・収束）</text>
+  </g>
+
+  <!-- Stage 2 Internal Pipeline (Top -> Bottom) -->
+  <rect x="374" y="186" width="324" height="136" rx="10" fill="#15283a" stroke="#0d9488"/>
+  <text x="388" y="208" fill="#34d399" font-size="13" font-weight="700">A. 電解質熱力学・物性パッケージ</text>
+  <text x="388" y="228" fill="#e2e8f0" font-size="11.5">• Kent-Eisenberg（高速・Illinois 求根 + Numba）</text>
+  <text x="388" y="246" fill="#e2e8f0" font-size="11.5">• Electrolyte-NRTL（活量係数 γ・イオン対別 τ）</text>
+  <text x="388" y="264" fill="#e2e8f0" font-size="11.5">• ジアミン 5 反応（BH₂²⁺, H⁺BCOO⁻, B(COO⁻)₂）</text>
+  <text x="388" y="282" fill="#e2e8f0" font-size="11.5">• CO₂ ローディング依存 密度・粘度相関</text>
+  <text x="388" y="302" fill="#94a3b8" font-size="10.5">出力: P*_CO2, イオン種濃度, pH, H(T,P), Flash</text>
+
+  <line x1="536" y1="324" x2="536" y2="344" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+
+  <rect x="374" y="350" width="324" height="156" rx="10" fill="#15283a" stroke="#0d9488"/>
+  <text x="388" y="372" fill="#34d399" font-size="13" font-weight="700">B. 全 20 単位操作 ＆ 塔モデル</text>
+  <text x="388" y="392" fill="#e2e8f0" font-size="11.5">• 吸収塔 / 再生塔（Naphtali-Sandholm MESH）</text>
+  <text x="388" y="410" fill="#e2e8f0" font-size="11.5">  - 平衡段（Murphree 効率）＆ 段間冷却・多段フィード</text>
+  <text x="388" y="428" fill="#e2e8f0" font-size="11.5">  - Rate-Based（RBF/Onda/DeCoursey・水力/圧損）</text>
+  <text x="388" y="446" fill="#e2e8f0" font-size="11.5">• 熱交 / クーラー / ポンプ / 弁 / Flash / 分岐・合流</text>
+  <text x="388" y="464" fill="#e2e8f0" font-size="11.5">• 省エネ・周辺: Compressor / MultiStageComp(110bar)</text>
+  <text x="388" y="482" fill="#e2e8f0" font-size="11.5">  DCC / WaterWash / Reclaimer / Reactor / Membrane</text>
+  <text x="388" y="498" fill="#94a3b8" font-size="10">全ユニットで質量・エネルギー収支 &lt; 10⁻⁶ 厳密閉合</text>
+
+  <line x1="536" y1="508" x2="536" y2="528" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+
+  <rect x="374" y="534" width="324" height="124" rx="10" fill="#15283a" stroke="#0d9488"/>
+  <text x="388" y="556" fill="#34d399" font-size="13" font-weight="700">C. 閉ループ収束ソルバー（Wegstein）</text>
+  <text x="388" y="576" fill="#e2e8f0" font-size="11.5">• SCC ブロック分解 ＋ 複数 Tear ストリーム加速</text>
+  <text x="388" y="594" fill="#e2e8f0" font-size="11.5">• 省エネ構成: Intercooling / Rich Split / LVC</text>
+  <text x="388" y="612" fill="#e2e8f0" font-size="11.5">• KPI 自動算出: 回収率 %, SRD, 動力 kW, Loading</text>
+  <text x="388" y="630" fill="#fbbf24" font-size="11" font-weight="600">→ ウォームスタート再利用で探索を高速化</text>
+
+  <!-- Arrow Stage 2 -> Stage 3 -->
+  <line x1="716" y1="400" x2="752" y2="400" stroke="#fbbf24" stroke-width="3" marker-end="url(#arrowAmber)"/>
+
+  <!-- ==================== STAGE 3: OPTIMIZATION & PARAMETRIC ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="758" y="128" width="314" height="545" rx="14" fill="#101c34" stroke="#f59e0b" stroke-width="1.8"/>
+    <rect x="758" y="128" width="314" height="42" rx="14" fill="#78350f"/>
+    <rect x="758" y="156" width="314" height="14" fill="#78350f"/>
+    <circle cx="782" cy="149" r="12" fill="#fbbf24"/>
+    <text x="782" y="154" text-anchor="middle" fill="#0b1120" font-size="13" font-weight="800">3</text>
+    <text x="802" y="154" fill="#fffbeb" font-size="15" font-weight="700">解析・最適化・一括探索</text>
+  </g>
+
+  <rect x="774" y="186" width="282" height="96" rx="10" fill="#231f1a" stroke="#b45309"/>
+  <text x="788" y="208" fill="#fbbf24" font-size="13" font-weight="700">① Design Spec（目標逆算）</text>
+  <text x="788" y="228" fill="#e2e8f0" font-size="11.5">• 目標回収率（90%/99%）を満たす</text>
+  <text x="788" y="246" fill="#e2e8f0" font-size="11.5">  リボイラー熱負荷等を Brent 法で探索</text>
+  <text x="788" y="266" fill="#94a3b8" font-size="10.5">CLI: design-spec / TUI: Objectives</text>
+
+  <rect x="774" y="296" width="282" height="106" rx="10" fill="#231f1a" stroke="#b45309"/>
+  <text x="788" y="318" fill="#fbbf24" font-size="13" font-weight="700">② 感度スイープ ＆ 目的関数</text>
+  <text x="788" y="338" fill="#e2e8f0" font-size="11.5">• 内側 Design Spec 拘束付き L/G 最適化</text>
+  <text x="788" y="356" fill="#e2e8f0" font-size="11.5">• 安全 AST 式で任意カスタム KPI 評価</text>
+  <text x="788" y="374" fill="#e2e8f0" font-size="11.5">• 制約の PASS / FAIL 自動判定</text>
+  <text x="788" y="392" fill="#94a3b8" font-size="10.5">CLI: sweep / objectives</text>
+
+  <rect x="774" y="416" width="282" height="110" rx="10" fill="#231f1a" stroke="#b45309"/>
+  <text x="788" y="438" fill="#fbbf24" font-size="13" font-weight="700">③ 多目的パレート最適化</text>
+  <text x="788" y="458" fill="#e2e8f0" font-size="11.5">• SRD 最小 vs 循環量/塔高/圧縮機動力</text>
+  <text x="788" y="476" fill="#e2e8f0" font-size="11.5">• 非劣解フロント自動抽出（Grid / LHS）</text>
+  <text x="788" y="494" fill="#34d399" font-size="11.5" font-weight="600">• ユートピア Knee Point を1クリック適用</text>
+  <text x="788" y="514" fill="#94a3b8" font-size="10.5">CLI: pareto / TUI: Objectives (ParEGO)</text>
+
+  <rect x="774" y="540" width="282" height="118" rx="10" fill="#231f1a" stroke="#b45309"/>
+  <text x="788" y="562" fill="#fbbf24" font-size="13" font-weight="700">④ CSV パラメトリックスタディ</text>
+  <text x="788" y="582" fill="#e2e8f0" font-size="11.5">• CSV ケース表 / OAT / Grid / LHS</text>
+  <text x="788" y="600" fill="#e2e8f0" font-size="11.5">• ハード制約・目標値・最良ケース選定</text>
+  <text x="788" y="618" fill="#e2e8f0" font-size="11.5">• results.csv + report.md + best.json</text>
+  <text x="788" y="638" fill="#94a3b8" font-size="10.5">CLI: parametric / Python API</text>
+
+  <!-- Arrow Stage 3 -> Stage 4 -->
+  <line x1="1074" y1="400" x2="1110" y2="400" stroke="#c084fc" stroke-width="3" marker-end="url(#arrowPurple)"/>
+
+  <!-- ==================== STAGE 4: INTERFACES & ARTIFACTS ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="1116" y="128" width="296" height="545" rx="14" fill="#101c34" stroke="#8b5cf6" stroke-width="1.8"/>
+    <rect x="1116" y="128" width="296" height="42" rx="14" fill="#4c1d95"/>
+    <rect x="1116" y="156" width="296" height="14" fill="#4c1d95"/>
+    <circle cx="1140" cy="149" r="12" fill="#c084fc"/>
+    <text x="1140" y="154" text-anchor="middle" fill="#0b1120" font-size="13" font-weight="800">4</text>
+    <text x="1160" y="154" fill="#f5f3ff" font-size="15" font-weight="700">UI ＆ 前提付き監査出力</text>
+  </g>
+
+  <rect x="1132" y="186" width="264" height="178" rx="10" fill="#1e1b38" stroke="#6d28d9"/>
+  <text x="1146" y="208" fill="#c084fc" font-size="13" font-weight="700">操作インターフェース（TUI &amp; Obsidian）</text>
+  <text x="1146" y="230" fill="#f8fafc" font-size="11.5" font-weight="600">• chemsim-tui（Textual TUI）</text>
+  <text x="1156" y="246" fill="#cbd5e1" font-size="10.5">矢印+Enter のみ・IME対応・80×24〜大画面</text>
+  <text x="1146" y="268" fill="#f8fafc" font-size="11.5" font-weight="600">• Obsidian 連携（Canvas / MD）</text>
+  <text x="1156" y="284" fill="#cbd5e1" font-size="10.5">--export-canvas / --bundle-dir 一括出力</text>
+  <text x="1146" y="306" fill="#f8fafc" font-size="11.5" font-weight="600">• CLI（chemsim_cli.py）</text>
+  <text x="1156" y="322" fill="#cbd5e1" font-size="10.5">AI 連携・バッチ・フィッティング・最適化</text>
+  <text x="1146" y="344" fill="#f8fafc" font-size="11.5" font-weight="600">• Python コア API（純 Python）</text>
+
+  <rect x="1132" y="380" width="264" height="278" rx="10" fill="#1e1b38" stroke="#6d28d9"/>
+  <text x="1146" y="402" fill="#c084fc" font-size="13" font-weight="700">前提付き監査バンドル（8 ファイル）</text>
+  <text x="1146" y="424" fill="#34d399" font-size="11.5" font-weight="600">1. report.md</text>
+  <text x="1156" y="440" fill="#cbd5e1" font-size="10.5">前提・機器仕様・KPI・警告・ストリーム表</text>
+  <text x="1146" y="460" fill="#38bdf8" font-size="11.5" font-weight="600">2. assumptions.json</text>
+  <text x="1156" y="476" fill="#cbd5e1" font-size="10.5">機械可読な全前提スナップショット</text>
+  <text x="1146" y="496" fill="#e2e8f0" font-size="11.5">3. flowsheet.json（完全再現用）</text>
+  <text x="1146" y="514" fill="#e2e8f0" font-size="11.5">4. result.json（フル計算結果）</text>
+  <text x="1146" y="532" fill="#e2e8f0" font-size="11.5">5. streams.csv（Excel 確認用表）</text>
+  <text x="1146" y="550" fill="#e2e8f0" font-size="11.5">6. flowsheet.d2（+ 自動 SVG）</text>
+  <text x="1146" y="568" fill="#e2e8f0" font-size="11.5">7. flowsheet.canvas（Obsidian）</text>
+  <text x="1146" y="586" fill="#e2e8f0" font-size="11.5">8. manifest.json（SHA-256 監査）</text>
+  <rect x="1146" y="604" width="236" height="38" rx="7" fill="#3b0764" stroke="#a855f7"/>
+  <text x="1264" y="627" text-anchor="middle" fill="#f3e8ff" font-size="11.5" font-weight="700">chemsim-tui --bundle-dir で一括出力</text>
+
+  <!-- ==================== BOTTOM QUALITY & OSS STRIP ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="28" y="698" width="1384" height="158" rx="14" fill="#13203b" stroke="#243b63" stroke-width="1.5"/>
+    <text x="52" y="726" fill="#f8fafc" font-size="15" font-weight="700">品質保証 ＆ 純 OSS コア設計（合成デモで全機能検証済）</text>
+  </g>
+
+  <!-- Quality Card 1 -->
+  <rect x="48" y="740" width="318" height="98" rx="10" fill="#0f2942" stroke="#0284c7"/>
+  <text x="64" y="762" fill="#38bdf8" font-size="12.5" font-weight="700">純 OSS 合成デモ同梱</text>
+  <text x="64" y="784" fill="#f8fafc" font-size="18" font-weight="800">6 プリセット即実行</text>
+  <text x="64" y="806" fill="#cbd5e1" font-size="11">closed_loop / advanced / rate_based / LVC</text>
+  <text x="64" y="824" fill="#94a3b8" font-size="10.5">文献定数ゼロ・クローン直後から検証可能</text>
+
+  <!-- Quality Card 2 -->
+  <rect x="384" y="740" width="318" height="98" rx="10" fill="#0f2e2b" stroke="#059669"/>
+  <text x="400" y="762" fill="#34d399" font-size="12.5" font-weight="700">厳密な収支・収束保証</text>
+  <text x="400" y="784" fill="#f8fafc" font-size="18" font-weight="800">収支誤差 &lt; 1×10⁻⁶</text>
+  <text x="400" y="806" fill="#cbd5e1" font-size="11">Anderson (DIIS) / Wegstein 自動加速</text>
+  <text x="400" y="824" fill="#94a3b8" font-size="10.5">100% SI 内部単位系・自動単位正規化</text>
+
+  <!-- Quality Card 3 -->
+  <rect x="720" y="740" width="330" height="98" rx="10" fill="#2b2012" stroke="#d97706"/>
+  <text x="736" y="762" fill="#fbbf24" font-size="12.5" font-weight="700">軽量 TUI ＆ Obsidian 連携</text>
+  <text x="736" y="784" fill="#f8fafc" font-size="18" font-weight="800">矢印 + Enter 完結</text>
+  <text x="736" y="806" fill="#cbd5e1" font-size="11">IME 完全対応・80×24〜大画面レスポンシブ</text>
+  <text x="736" y="824" fill="#94a3b8" font-size="10.5">--export-canvas / --bundle-dir 一括出力</text>
+
+  <!-- Quality Card 4 -->
+  <rect x="1068" y="740" width="324" height="98" rx="10" fill="#23163b" stroke="#7c3aed"/>
+  <text x="1084" y="762" fill="#c084fc" font-size="12.5" font-weight="700">自動検証 ＆ 純 OSS コア分離</text>
+  <text x="1084" y="784" fill="#f8fafc" font-size="18" font-weight="800">31 OSS/TUI テスト通過</text>
+  <text x="1084" y="806" fill="#cbd5e1" font-size="11">コア Python 内の文献定数ゼロを自動検査</text>
+  <text x="1084" y="824" fill="#94a3b8" font-size="10.5">MIT ライセンス・Node.js / ブラウザ不要</text>
+</svg>

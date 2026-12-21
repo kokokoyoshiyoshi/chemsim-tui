@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chemsim.dev/schemas/datapack.v1.json",
+  "title": "ChemSim Datapack",
+  "description": "Externalized thermophysical, equilibrium, chemical system, flowsheet preset, and fitting sample definitions for ChemSim.",
+  "type": "object",
+  "required": ["meta", "components", "systems"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "license": { "type": "string" },
+        "is_literature_free": { "type": "boolean" },
+        "description": { "type": "string" }
+      }
+    },
+    "aqueous_equilibria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "K_w", "K_CO2_1", "K_CO2_2", "H_CO2", "K_H2S_1", "K_H2S_2", "H_H2S"]
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "mw", "role"]
+      }
+    },
+    "systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "components"]
+      }
+    },
+    "presets": {
+      "type": "object"
+    },
+    "fitting_samples": {
+      "type": "object"
+    },
+    "packings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "packing_type", "specific_area", "void_fraction"]
+      }
+    },
+    "trays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "tray_type", "tray_spacing", "weir_height"]
+      }
+    }
+  }
+}

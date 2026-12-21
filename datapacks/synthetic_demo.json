@@ -1,0 +1,2662 @@
+{
+  "meta": {
+    "id": "synthetic_demo",
+    "name": "OSS Synthetic Demo Datapack (Literature-Free)",
+    "license": "MIT / CC0-1.0",
+    "is_literature_free": true,
+    "description": "100% synthetic round-number demo solvent systems, presets, and sample datasets."
+  },
+  "aqueous_equilibria": [
+    {
+      "id": "synthetic_aqueous",
+      "K_w": {
+        "A": -9.65,
+        "B": -6750.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "K_CO2_1": {
+        "A": -11.3,
+        "B": -1000.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "K_CO2_2": {
+        "A": -17.8,
+        "B": -1800.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "H_CO2": {
+        "A": 23.0,
+        "B": -2400.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "K_H2S_1": {
+        "A": -9.4,
+        "B": -2000.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "K_H2S_2": {
+        "A": -20.0,
+        "B": -4000.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "H_H2S": {
+        "A": 21.5,
+        "B": -2200.0,
+        "C": 0.0,
+        "D": 0.0,
+        "scale_factor": 1.0
+      },
+      "dh_phys_co2": -20000.0,
+      "dh_co3": -45000.0,
+      "dh_default_bicarb": -55000.0,
+      "cp_co2_aq": 50.0,
+      "dh_phys_h2s": -20000.0,
+      "dh_hs": -40000.0,
+      "dh_s2": -25000.0,
+      "cp_h2s_aq": 50.0,
+      "source": "Synthetic round-number OSS demo constants (literature-free)",
+      "notes": ""
+    }
+  ],
+  "components": [
+    {
+      "name": "H2O",
+      "formula": "H2O",
+      "mw": 0.018,
+      "role": "solvent",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        33.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        75.0,
+        0.0
+      ],
+      "dh_vap_ref": 44000.0,
+      "psat_model": "dippr101",
+      "psat_params": [
+        24.92,
+        -5000.0,
+        0.0,
+        0.0
+      ],
+      "density_model": "linear",
+      "density_params": [
+        1000.0,
+        -0.5
+      ],
+      "henry_inert_params": null,
+      "source": "Synthetic toy solvent",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 647.096,
+      "Pc": 22064000.0,
+      "omega": 0.3443
+    },
+    {
+      "name": "CO2",
+      "formula": "CO2",
+      "mw": 0.044,
+      "role": "acid_gas",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        37.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        50.0,
+        0.0
+      ],
+      "dh_vap_ref": 0.0,
+      "psat_model": "none",
+      "psat_params": [],
+      "density_model": "molar_vol",
+      "density_params": [
+        3.3e-05
+      ],
+      "henry_inert_params": null,
+      "source": "Synthetic toy acid gas",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 304.1282,
+      "Pc": 7377300.0,
+      "omega": 0.22394
+    },
+    {
+      "name": "N2",
+      "formula": "N2",
+      "mw": 0.028,
+      "role": "inert",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        29.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        29.0,
+        0.0
+      ],
+      "dh_vap_ref": 0.0,
+      "psat_model": "none",
+      "psat_params": [],
+      "density_model": "molar_vol",
+      "density_params": [
+        3.3e-05
+      ],
+      "henry_inert_params": [
+        8000000000.0,
+        -1200.0
+      ],
+      "source": "Synthetic toy inert",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 126.192,
+      "Pc": 3395800.0,
+      "omega": 0.0372
+    },
+    {
+      "name": "O2",
+      "formula": "O2",
+      "mw": 0.032,
+      "role": "inert",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        29.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        29.0,
+        0.0
+      ],
+      "dh_vap_ref": 0.0,
+      "psat_model": "none",
+      "psat_params": [],
+      "density_model": "molar_vol",
+      "density_params": [
+        3.2e-05
+      ],
+      "henry_inert_params": [
+        4000000000.0,
+        -1200.0
+      ],
+      "source": "Synthetic toy inert",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 154.581,
+      "Pc": 5043000.0,
+      "omega": 0.0222
+    },
+    {
+      "name": "ToyAmineA",
+      "formula": "C2H7NO_sim",
+      "mw": 0.06,
+      "role": "amine",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        120.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        160.0,
+        0.2
+      ],
+      "dh_vap_ref": 55000.0,
+      "psat_model": "dippr101",
+      "psat_params": [
+        23.0,
+        -5200.0,
+        0.0,
+        0.0
+      ],
+      "density_model": "linear",
+      "density_params": [
+        1000.0,
+        -0.7
+      ],
+      "henry_inert_params": null,
+      "source": "Synthetic primary-like toy amine",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 600.0,
+      "Pc": 6909230.8,
+      "omega": 0.45
+    },
+    {
+      "name": "ToyAmineB",
+      "formula": "C5H13NO2_sim",
+      "mw": 0.12,
+      "role": "amine",
+      "volatile": true,
+      "cation_charge": 0,
+      "apparent_co2_stoich": 0.0,
+      "cp_ig_coeffs": [
+        200.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cp_liq_coeffs": [
+        260.0,
+        0.3
+      ],
+      "dh_vap_ref": 65000.0,
+      "psat_model": "dippr101",
+      "psat_params": [
+        22.0,
+        -5800.0,
+        0.0,
+        0.0
+      ],
+      "density_model": "linear",
+      "density_params": [
+        1020.0,
+        -0.7
+      ],
+      "henry_inert_params": null,
+      "source": "Synthetic tertiary-like toy amine",
+      "notes": "",
+      "is_custom": false,
+      "Tc": 780.0,
+      "Pc": 5057853.0,
+      "omega": 0.75
+    }
+  ],
+  "systems": [
+    {
+      "id": "TOY_AMINE_A_CO2",
+      "name": "CO2 / H2O / ToyAmineA (Synthetic Demo)",
+      "description": "Literature-free synthetic carbamate-forming amine model for OSS demo & testing.",
+      "components": [
+        "H2O",
+        "CO2",
+        "ToyAmineA",
+        "N2",
+        "O2"
+      ],
+      "amines": [
+        {
+          "component_name": "ToyAmineA",
+          "protonation_lnK_coeffs": [
+            -4.0,
+            -5600.0,
+            0.0,
+            0.0
+          ],
+          "forms_carbamate": true,
+          "carbamate_lnK_coeffs": [
+            6.0,
+            -2900.0,
+            0.0,
+            0.0
+          ],
+          "dh_abs_carbamate": -80000.0,
+          "dh_abs_bicarbonate": -55000.0,
+          "enrtl_true_K_coeffs": {
+            "protonation": [
+              -4.0,
+              -5600.0,
+              0.0,
+              0.0
+            ],
+            "carbamate": [
+              6.0,
+              -2900.0,
+              0.0,
+              0.0
+            ]
+          },
+          "kinetics": {
+            "k2_ref": 5.0,
+            "ea_J_mol": 40000.0,
+            "T_ref_K": 298.15,
+            "reaction_order_amine": 1.0
+          },
+          "source": "Synthetic",
+          "notes": ""
+        }
+      ],
+      "acid_gases": [
+        "CO2"
+      ],
+      "strong_electrolytes": [],
+      "default_solvent_wt_frac": 0.3,
+      "primary_amine": "ToyAmineA",
+      "equilibria_id": "synthetic_aqueous",
+      "enrtl_params": {
+        "alpha": 0.2,
+        "rho_pdh": 15.0,
+        "dielectric_water": [
+          80.0,
+          30000.0,
+          298.15
+        ],
+        "tau": {
+          "H2O|electrolyte": [
+            2.0,
+            -300.0
+          ],
+          "electrolyte|H2O": [
+            -2.0,
+            400.0
+          ],
+          "CO2|electrolyte": [
+            3.0,
+            0.0
+          ],
+          "electrolyte|CO2": [
+            0.0,
+            0.0
+          ]
+        },
+        "transport_params": {
+          "mu_ref_Pa_s": 0.001,
+          "mu_B_K": 1800.0,
+          "mu_wt_coeff": 2.5,
+          "mu_loading_coeff": 0.3,
+          "sigma_ref_N_m": 0.07,
+          "sigma_dT": -0.00015,
+          "sigma_wt_coeff": -0.025,
+          "mu_gas_ref_Pa_s": 1.8e-05,
+          "D_gas_ref_m2_s": 1.5e-05,
+          "D_co2_ref_m2_s": 1.8e-09
+        }
+      },
+      "source": "Synthetic OSS Demo",
+      "notes": "",
+      "is_custom": false
+    },
+    {
+      "id": "TOY_AMINE_B_CO2",
+      "name": "CO2 / H2O / ToyAmineB (Synthetic Demo)",
+      "description": "Literature-free synthetic bicarbonate-forming amine model for OSS demo & testing.",
+      "components": [
+        "H2O",
+        "CO2",
+        "ToyAmineB",
+        "N2",
+        "O2"
+      ],
+      "amines": [
+        {
+          "component_name": "ToyAmineB",
+          "protonation_lnK_coeffs": [
+            -5.0,
+            -4500.0,
+            0.0,
+            0.0
+          ],
+          "forms_carbamate": false,
+          "carbamate_lnK_coeffs": null,
+          "dh_abs_carbamate": 0.0,
+          "dh_abs_bicarbonate": -55000.0,
+          "enrtl_true_K_coeffs": {
+            "protonation": [
+              -5.0,
+              -4500.0,
+              0.0,
+              0.0
+            ]
+          },
+          "kinetics": {
+            "k2_ref": 0.01,
+            "ea_J_mol": 45000.0,
+            "T_ref_K": 298.15,
+            "reaction_order_amine": 1.0
+          },
+          "source": "Synthetic",
+          "notes": ""
+        }
+      ],
+      "acid_gases": [
+        "CO2"
+      ],
+      "strong_electrolytes": [],
+      "default_solvent_wt_frac": 0.4,
+      "primary_amine": "ToyAmineB",
+      "equilibria_id": "synthetic_aqueous",
+      "enrtl_params": {
+        "alpha": 0.2,
+        "rho_pdh": 15.0,
+        "dielectric_water": [
+          80.0,
+          30000.0,
+          298.15
+        ],
+        "tau": {
+          "H2O|electrolyte": [
+            -3.0,
+            500.0
+          ],
+          "electrolyte|H2O": [
+            -3.5,
+            500.0
+          ],
+          "CO2|electrolyte": [
+            -4.0,
+            0.0
+          ],
+          "electrolyte|CO2": [
+            0.0,
+            0.0
+          ]
+        },
+        "transport_params": {
+          "mu_ref_Pa_s": 0.001,
+          "mu_B_K": 2000.0,
+          "mu_wt_coeff": 3.0,
+          "mu_loading_coeff": 0.3,
+          "sigma_ref_N_m": 0.07,
+          "sigma_dT": -0.00015,
+          "sigma_wt_coeff": -0.03,
+          "mu_gas_ref_Pa_s": 1.8e-05,
+          "D_gas_ref_m2_s": 1.5e-05,
+          "D_co2_ref_m2_s": 1.6e-09
+        }
+      },
+      "source": "Synthetic OSS Demo",
+      "notes": "",
+      "is_custom": false
+    }
+  ],
+  "packings": [
+    {
+      "id": "TOY_STRUCTURED_250",
+      "name": "Synthetic Structured Packing 250",
+      "packing_type": "structured",
+      "specific_area": 250.0,
+      "void_fraction": 0.98,
+      "corrugation_angle_deg": 45.0,
+      "channel_side": 0.017,
+      "packing_factor": 65.0,
+      "c_e": 0.9,
+      "c_l": 1.2,
+      "c_v": 0.075,
+      "c_h": 0.05,
+      "source": "Synthetic OSS Demo",
+      "notes": "Round-number synthetic structured packing specification."
+    },
+    {
+      "id": "TOY_RANDOM_40",
+      "name": "Synthetic Random Packing 40mm",
+      "packing_type": "random",
+      "specific_area": 150.0,
+      "void_fraction": 0.97,
+      "corrugation_angle_deg": 45.0,
+      "channel_side": 0.04,
+      "packing_factor": 80.0,
+      "c_e": 0.85,
+      "c_l": 0.45,
+      "c_v": 0.6,
+      "c_h": 0.35,
+      "source": "Synthetic OSS Demo",
+      "notes": "Round-number synthetic random packing specification."
+    }
+  ],
+  "trays": [
+    {
+      "id": "TOY_SIEVE_TRAY",
+      "name": "Synthetic Standard Sieve Tray",
+      "tray_type": "sieve",
+      "tray_spacing": 0.6,
+      "weir_height": 0.05,
+      "weir_length_ratio": 0.77,
+      "open_area_fraction": 0.1,
+      "active_area_fraction": 0.8,
+      "hole_diameter": 0.005,
+      "dry_dp_coeff": 0.8,
+      "source": "Synthetic OSS Demo",
+      "notes": "Round-number synthetic sieve tray specification."
+    }
+  ],
+  "presets": {
+    "toy_closed_loop": {
+      "name": "Synthetic Demo Closed-Loop CO2 Capture",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 40.0,
+            "y": 330.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 240.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 240.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "RichPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 220000.00000000003,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 430.0,
+            "y": 350.0
+          }
+        },
+        {
+          "name": "LeanRichHX",
+          "unit_type": "HeatExchanger",
+          "inlet_ports": [
+            "hot_in",
+            "cold_in"
+          ],
+          "outlet_ports": [
+            "hot_out",
+            "cold_out"
+          ],
+          "params": {
+            "spec": "min_approach",
+            "dT_min": 10.0,
+            "T_hot_out": null,
+            "T_cold_out": null,
+            "duty": 0.0,
+            "dP_hot": 20000.0,
+            "dP_cold": 0.0
+          },
+          "position": {
+            "x": 620.0,
+            "y": 220.0
+          }
+        },
+        {
+          "name": "Stripper",
+          "unit_type": "Stripper",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 8,
+            "P_top": 180000.0,
+            "P_bot": 190000.0,
+            "has_condenser": true,
+            "condenser_temp": 313.15,
+            "has_reboiler": true,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 1,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.7,
+              "H2O": 0.95,
+              "ToyAmineA": 0.95
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 860.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CO2Product",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 860.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "LeanPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 240000.0,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 860.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "SolventMakeup",
+          "unit_type": "SolventMakeup",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "target_amine_mol_s": 45.0,
+            "target_amine_wt_frac": 0.3,
+            "amine_component": "ToyAmineA",
+            "T_makeup": 298.15,
+            "T_out": null,
+            "isothermal": false,
+            "P_out": 120000.0
+          },
+          "position": {
+            "x": 540.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LeanCooler",
+          "unit_type": "Heater",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "spec": "outlet_temp",
+            "T_out": 313.15,
+            "duty": 0.0,
+            "vapor_fraction": 0.0,
+            "P_out": 110000.00000000001,
+            "dP": 0.0
+          },
+          "position": {
+            "x": 380.0,
+            "y": 70.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichPressurized",
+          "from_unit": "RichPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "cold_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHeated",
+          "from_unit": "LeanRichHX",
+          "from_port": "cold_out",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CO2Product",
+          "from_unit": "Stripper",
+          "from_port": "vapor_out",
+          "to_unit": "CO2Product",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLean",
+          "from_unit": "Stripper",
+          "from_port": "liquid_out",
+          "to_unit": "LeanPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLeanPumped",
+          "from_unit": "LeanPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "hot_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WarmLean",
+          "from_unit": "LeanRichHX",
+          "from_port": "hot_out",
+          "to_unit": "SolventMakeup",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "MakeupLean",
+          "from_unit": "SolventMakeup",
+          "from_port": "out",
+          "to_unit": "LeanCooler",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanToAbsorber",
+          "from_unit": "LeanCooler",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": true
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {
+        "LeanToAbsorber": {
+          "name": "LeanToAbsorber",
+          "T": 313.15,
+          "P": 110000.00000000001,
+          "molar_flows": {
+            "H2O": 350.0,
+            "ToyAmineA": 45.0,
+            "CO2": 10.0,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        }
+      }
+    },
+    "toy_absorber_only": {
+      "name": "Synthetic Demo Absorber Only",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 80.0,
+            "y": 300.0
+          }
+        },
+        {
+          "name": "LeanSolvent",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 110000.00000000001,
+            "molar_flows": {
+              "H2O": 350.0,
+              "ToyAmineA": 45.0,
+              "CO2": 10.0,
+              "N2": 0.0,
+              "O2": 0.0
+            },
+            "stream_name": "LeanSolvent"
+          },
+          "position": {
+            "x": 80.0,
+            "y": 100.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 360.0,
+            "y": 180.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 640.0,
+            "y": 100.0
+          }
+        },
+        {
+          "name": "RichSolvent",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 640.0,
+            "y": 300.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanSolvent",
+          "from_unit": "LeanSolvent",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichSolvent",
+          "to_port": "in",
+          "is_tear": false
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {}
+    },
+    "toy_advanced_capture": {
+      "name": "Synthetic Demo Advanced Capture (Intercooling + Rich Split)",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 40.0,
+            "y": 330.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {
+              "4": -250000.0
+            },
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 240.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 240.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "RichPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 220000.00000000003,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 410.0,
+            "y": 350.0
+          }
+        },
+        {
+          "name": "LeanRichHX",
+          "unit_type": "HeatExchanger",
+          "inlet_ports": [
+            "hot_in",
+            "cold_in"
+          ],
+          "outlet_ports": [
+            "hot_out",
+            "cold_out"
+          ],
+          "params": {
+            "spec": "min_approach",
+            "dT_min": 10.0,
+            "T_hot_out": null,
+            "T_cold_out": null,
+            "duty": 0.0,
+            "dP_hot": 20000.0,
+            "dP_cold": 0.0
+          },
+          "position": {
+            "x": 640.0,
+            "y": 210.0
+          }
+        },
+        {
+          "name": "Stripper",
+          "unit_type": "Stripper",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed",
+            "liquid_feed_2"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 8,
+            "P_top": 180000.0,
+            "P_bot": 190000.0,
+            "has_condenser": true,
+            "condenser_temp": 313.15,
+            "has_reboiler": true,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1750000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 3,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.7,
+              "H2O": 0.95,
+              "ToyAmineA": 0.95
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07,
+            "liquid_feed_2_stage": 1
+          },
+          "position": {
+            "x": 860.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CO2Product",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 860.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "LeanPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 240000.0,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 860.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "SolventMakeup",
+          "unit_type": "SolventMakeup",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "target_amine_mol_s": 45.0,
+            "target_amine_wt_frac": 0.3,
+            "amine_component": "ToyAmineA",
+            "T_makeup": 298.15,
+            "T_out": null,
+            "isothermal": false,
+            "P_out": 120000.0
+          },
+          "position": {
+            "x": 540.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LeanCooler",
+          "unit_type": "Heater",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "spec": "outlet_temp",
+            "T_out": 313.15,
+            "duty": 0.0,
+            "vapor_fraction": 0.0,
+            "P_out": 110000.00000000001,
+            "dP": 0.0
+          },
+          "position": {
+            "x": 380.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "RichSplitter",
+          "unit_type": "Splitter",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out_1",
+            "out_2"
+          ],
+          "params": {
+            "splits": {
+              "out_1": 0.8,
+              "out_2": 0.2
+            }
+          },
+          "position": {
+            "x": 560.0,
+            "y": 360.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichPressurized",
+          "from_unit": "RichPump",
+          "from_port": "out",
+          "to_unit": "RichSplitter",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHotBranch",
+          "from_unit": "RichSplitter",
+          "from_port": "out_1",
+          "to_unit": "LeanRichHX",
+          "to_port": "cold_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichColdBypass",
+          "from_unit": "RichSplitter",
+          "from_port": "out_2",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed_2",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHeated",
+          "from_unit": "LeanRichHX",
+          "from_port": "cold_out",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CO2Product",
+          "from_unit": "Stripper",
+          "from_port": "vapor_out",
+          "to_unit": "CO2Product",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLean",
+          "from_unit": "Stripper",
+          "from_port": "liquid_out",
+          "to_unit": "LeanPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLeanPumped",
+          "from_unit": "LeanPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "hot_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WarmLean",
+          "from_unit": "LeanRichHX",
+          "from_port": "hot_out",
+          "to_unit": "SolventMakeup",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "MakeupLean",
+          "from_unit": "SolventMakeup",
+          "from_port": "out",
+          "to_unit": "LeanCooler",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanToAbsorber",
+          "from_unit": "LeanCooler",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": true
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {
+        "LeanToAbsorber": {
+          "name": "LeanToAbsorber",
+          "T": 313.15,
+          "P": 110000.00000000001,
+          "molar_flows": {
+            "H2O": 350.0,
+            "ToyAmineA": 45.0,
+            "CO2": 10.0,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        }
+      },
+      "property_package": "kent_eisenberg"
+    },
+    "toy_rate_based_packed": {
+      "name": "Synthetic Demo Rate-Based Packed Loop (Structured 250)",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 40.0,
+            "y": 330.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07,
+            "stage_model": "rate_based",
+            "internals": {
+              "type": "packing",
+              "spec_id": "TOY_STRUCTURED_250",
+              "diameter_m": 1.2,
+              "height_m": 12.0,
+              "update_pressure_drop": true
+            }
+          },
+          "position": {
+            "x": 240.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 240.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "RichPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 220000.00000000003,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 430.0,
+            "y": 350.0
+          }
+        },
+        {
+          "name": "LeanRichHX",
+          "unit_type": "HeatExchanger",
+          "inlet_ports": [
+            "hot_in",
+            "cold_in"
+          ],
+          "outlet_ports": [
+            "hot_out",
+            "cold_out"
+          ],
+          "params": {
+            "spec": "min_approach",
+            "dT_min": 10.0,
+            "T_hot_out": null,
+            "T_cold_out": null,
+            "duty": 0.0,
+            "dP_hot": 20000.0,
+            "dP_cold": 0.0
+          },
+          "position": {
+            "x": 620.0,
+            "y": 220.0
+          }
+        },
+        {
+          "name": "Stripper",
+          "unit_type": "Stripper",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 8,
+            "P_top": 180000.0,
+            "P_bot": 190000.0,
+            "has_condenser": true,
+            "condenser_temp": 313.15,
+            "has_reboiler": true,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 1,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.7,
+              "H2O": 0.95,
+              "ToyAmineA": 0.95
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 860.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CO2Product",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 860.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "LeanPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 240000.0,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 860.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "SolventMakeup",
+          "unit_type": "SolventMakeup",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "target_amine_mol_s": 45.0,
+            "target_amine_wt_frac": 0.3,
+            "amine_component": "ToyAmineA",
+            "T_makeup": 298.15,
+            "T_out": null,
+            "isothermal": false,
+            "P_out": 120000.0
+          },
+          "position": {
+            "x": 540.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LeanCooler",
+          "unit_type": "Heater",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "spec": "outlet_temp",
+            "T_out": 313.15,
+            "duty": 0.0,
+            "vapor_fraction": 0.0,
+            "P_out": 110000.00000000001,
+            "dP": 0.0
+          },
+          "position": {
+            "x": 380.0,
+            "y": 70.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichPressurized",
+          "from_unit": "RichPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "cold_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHeated",
+          "from_unit": "LeanRichHX",
+          "from_port": "cold_out",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CO2Product",
+          "from_unit": "Stripper",
+          "from_port": "vapor_out",
+          "to_unit": "CO2Product",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLean",
+          "from_unit": "Stripper",
+          "from_port": "liquid_out",
+          "to_unit": "LeanPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLeanPumped",
+          "from_unit": "LeanPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "hot_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WarmLean",
+          "from_unit": "LeanRichHX",
+          "from_port": "hot_out",
+          "to_unit": "SolventMakeup",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "MakeupLean",
+          "from_unit": "SolventMakeup",
+          "from_port": "out",
+          "to_unit": "LeanCooler",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanToAbsorber",
+          "from_unit": "LeanCooler",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": true
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {
+        "LeanToAbsorber": {
+          "name": "LeanToAbsorber",
+          "T": 313.15,
+          "P": 110000.00000000001,
+          "molar_flows": {
+            "H2O": 350.0,
+            "ToyAmineA": 45.0,
+            "CO2": 10.0,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        }
+      },
+      "property_package": "kent_eisenberg"
+    },
+    "toy_lvc_capture": {
+      "name": "ToyAmineA Lean Vapor Compression (LVC)",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 40.0,
+            "y": 330.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 240.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 240.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "RichPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 220000.00000000003,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 430.0,
+            "y": 350.0
+          }
+        },
+        {
+          "name": "LeanRichHX",
+          "unit_type": "HeatExchanger",
+          "inlet_ports": [
+            "hot_in",
+            "cold_in"
+          ],
+          "outlet_ports": [
+            "hot_out",
+            "cold_out"
+          ],
+          "params": {
+            "spec": "min_approach",
+            "dT_min": 10.0,
+            "T_hot_out": null,
+            "T_cold_out": null,
+            "duty": 0.0,
+            "dP_hot": 20000.0,
+            "dP_cold": 0.0
+          },
+          "position": {
+            "x": 620.0,
+            "y": 220.0
+          }
+        },
+        {
+          "name": "Stripper",
+          "unit_type": "Stripper",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 8,
+            "P_top": 180000.0,
+            "P_bot": 190000.0,
+            "has_condenser": true,
+            "condenser_temp": 313.15,
+            "has_reboiler": true,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1550000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 1,
+            "vapor_feed_stage": 6,
+            "murphree_eff": {
+              "CO2": 0.7,
+              "H2O": 0.95,
+              "ToyAmineA": 0.95
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 860.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CO2Product",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 860.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "LeanPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 240000.0,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 860.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "SolventMakeup",
+          "unit_type": "SolventMakeup",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "target_amine_mol_s": 45.0,
+            "target_amine_wt_frac": 0.3,
+            "amine_component": "ToyAmineA",
+            "T_makeup": 298.15,
+            "T_out": null,
+            "isothermal": false,
+            "P_out": 120000.0
+          },
+          "position": {
+            "x": 540.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LeanCooler",
+          "unit_type": "Heater",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "spec": "outlet_temp",
+            "T_out": 313.15,
+            "duty": 0.0,
+            "vapor_fraction": 0.0,
+            "P_out": 110000.00000000001,
+            "dP": 0.0
+          },
+          "position": {
+            "x": 380.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LVCFlash",
+          "unit_type": "Flash",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "vapor",
+            "liquid"
+          ],
+          "params": {
+            "spec": "adiabatic",
+            "T": null,
+            "P": 115000.0,
+            "duty": 0.0
+          },
+          "position": {
+            "x": 1020.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "LVCCompressor",
+          "unit_type": "Compressor",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 195000.0,
+            "pressure_ratio": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 1020.0,
+            "y": 140.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichPressurized",
+          "from_unit": "RichPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "cold_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHeated",
+          "from_unit": "LeanRichHX",
+          "from_port": "cold_out",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CO2Product",
+          "from_unit": "Stripper",
+          "from_port": "vapor_out",
+          "to_unit": "CO2Product",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLean",
+          "from_unit": "Stripper",
+          "from_port": "liquid_out",
+          "to_unit": "LVCFlash",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLeanPumped",
+          "from_unit": "LeanPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "hot_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WarmLean",
+          "from_unit": "LeanRichHX",
+          "from_port": "hot_out",
+          "to_unit": "SolventMakeup",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "MakeupLean",
+          "from_unit": "SolventMakeup",
+          "from_port": "out",
+          "to_unit": "LeanCooler",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanToAbsorber",
+          "from_unit": "LeanCooler",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": true
+        },
+        {
+          "stream_name": "FlashedLean",
+          "from_unit": "LVCFlash",
+          "from_port": "liquid",
+          "to_unit": "LeanPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LVCFlashVapor",
+          "from_unit": "LVCFlash",
+          "from_port": "vapor",
+          "to_unit": "LVCCompressor",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LVCCompressedVapor",
+          "from_unit": "LVCCompressor",
+          "from_port": "out",
+          "to_unit": "Stripper",
+          "to_port": "vapor_feed",
+          "is_tear": true
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {
+        "LeanToAbsorber": {
+          "name": "LeanToAbsorber",
+          "T": 313.15,
+          "P": 110000.0,
+          "molar_flows": {
+            "H2O": 349.70314,
+            "CO2": 10.34741,
+            "ToyAmineA": 45.0,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        },
+        "LVCCompressedVapor": {
+          "name": "LVCCompressedVapor",
+          "T": 445.96,
+          "P": 195000.0,
+          "molar_flows": {
+            "H2O": 11.70297,
+            "CO2": 0.45203,
+            "ToyAmineA": 0.07387,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        }
+      }
+    },
+    "toy_capture_and_compression": {
+      "name": "Toy Amine Capture + Supercritical CO2 Compression (KE + Peng-Robinson)",
+      "chemical_system_id": "TOY_AMINE_A_CO2",
+      "units": [
+        {
+          "name": "FlueGas",
+          "unit_type": "Feed",
+          "inlet_ports": [],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "T": 313.15,
+            "P": 105000.0,
+            "molar_flows": {
+              "N2": 77.0,
+              "CO2": 12.0,
+              "H2O": 6.0,
+              "O2": 5.0,
+              "ToyAmineA": 0.0
+            },
+            "stream_name": "FlueGas"
+          },
+          "position": {
+            "x": 40.0,
+            "y": 330.0
+          }
+        },
+        {
+          "name": "Absorber",
+          "unit_type": "Absorber",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 10,
+            "P_top": 101000.0,
+            "P_bot": 105000.0,
+            "has_condenser": false,
+            "condenser_temp": 313.15,
+            "has_reboiler": false,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 0,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.3,
+              "H2O": 0.9,
+              "ToyAmineA": 0.9
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 240.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CleanGas",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 240.0,
+            "y": 20.0
+          }
+        },
+        {
+          "name": "RichPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 220000.00000000003,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 430.0,
+            "y": 350.0
+          }
+        },
+        {
+          "name": "LeanRichHX",
+          "unit_type": "HeatExchanger",
+          "inlet_ports": [
+            "hot_in",
+            "cold_in"
+          ],
+          "outlet_ports": [
+            "hot_out",
+            "cold_out"
+          ],
+          "params": {
+            "spec": "min_approach",
+            "dT_min": 10.0,
+            "T_hot_out": null,
+            "T_cold_out": null,
+            "duty": 0.0,
+            "dP_hot": 20000.0,
+            "dP_cold": 0.0
+          },
+          "position": {
+            "x": 620.0,
+            "y": 220.0
+          }
+        },
+        {
+          "name": "Stripper",
+          "unit_type": "Stripper",
+          "inlet_ports": [
+            "liquid_feed",
+            "vapor_feed"
+          ],
+          "outlet_ports": [
+            "vapor_out",
+            "liquid_out"
+          ],
+          "params": {
+            "n_stages": 8,
+            "P_top": 180000.0,
+            "P_bot": 190000.0,
+            "has_condenser": true,
+            "condenser_temp": 313.15,
+            "has_reboiler": true,
+            "reboiler_spec": "duty",
+            "reboiler_duty": 1850000.0,
+            "reboiler_temp": 393.15,
+            "target_lean_loading": 0.24,
+            "liquid_feed_stage": 1,
+            "vapor_feed_stage": null,
+            "murphree_eff": {
+              "CO2": 0.7,
+              "H2O": 0.95,
+              "ToyAmineA": 0.95
+            },
+            "stage_duties": {},
+            "max_iter": 60,
+            "tol": 1e-07
+          },
+          "position": {
+            "x": 860.0,
+            "y": 170.0
+          }
+        },
+        {
+          "name": "CO2Product",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 1120.0,
+            "y": 40.0
+          }
+        },
+        {
+          "name": "LeanPump",
+          "unit_type": "Pump",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "P_out": 240000.0,
+            "dP": null,
+            "efficiency": 0.75
+          },
+          "position": {
+            "x": 860.0,
+            "y": 380.0
+          }
+        },
+        {
+          "name": "SolventMakeup",
+          "unit_type": "SolventMakeup",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "target_amine_mol_s": 45.0,
+            "target_amine_wt_frac": 0.3,
+            "amine_component": "ToyAmineA",
+            "T_makeup": 298.15,
+            "T_out": null,
+            "isothermal": false,
+            "P_out": 120000.0
+          },
+          "position": {
+            "x": 540.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "LeanCooler",
+          "unit_type": "Heater",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out"
+          ],
+          "params": {
+            "spec": "outlet_temp",
+            "T_out": 313.15,
+            "duty": 0.0,
+            "vapor_fraction": 0.0,
+            "P_out": 110000.00000000001,
+            "dP": 0.0
+          },
+          "position": {
+            "x": 380.0,
+            "y": 70.0
+          }
+        },
+        {
+          "name": "CO2Compressor",
+          "unit_type": "MultiStageCompressor",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [
+            "out",
+            "condensate"
+          ],
+          "property_package": "peng_robinson",
+          "params": {
+            "P_out": 11000000.0,
+            "n_stages": 4,
+            "efficiency": 0.78,
+            "T_intercool": 311.15,
+            "aftercool": true,
+            "dP_intercool": 10000.0
+          },
+          "position": {
+            "x": 920.0,
+            "y": 40.0
+          }
+        },
+        {
+          "name": "CompCondensate",
+          "unit_type": "Product",
+          "inlet_ports": [
+            "in"
+          ],
+          "outlet_ports": [],
+          "params": {},
+          "position": {
+            "x": 1120.0,
+            "y": 140.0
+          }
+        }
+      ],
+      "connections": [
+        {
+          "stream_name": "FlueGas",
+          "from_unit": "FlueGas",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "vapor_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CleanGas",
+          "from_unit": "Absorber",
+          "from_port": "vapor_out",
+          "to_unit": "CleanGas",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichSolvent",
+          "from_unit": "Absorber",
+          "from_port": "liquid_out",
+          "to_unit": "RichPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichPressurized",
+          "from_unit": "RichPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "cold_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "RichHeated",
+          "from_unit": "LeanRichHX",
+          "from_port": "cold_out",
+          "to_unit": "Stripper",
+          "to_port": "liquid_feed",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WetCO2Overhead",
+          "from_unit": "Stripper",
+          "from_port": "vapor_out",
+          "to_unit": "CO2Compressor",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLean",
+          "from_unit": "Stripper",
+          "from_port": "liquid_out",
+          "to_unit": "LeanPump",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "HotLeanPumped",
+          "from_unit": "LeanPump",
+          "from_port": "out",
+          "to_unit": "LeanRichHX",
+          "to_port": "hot_in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "WarmLean",
+          "from_unit": "LeanRichHX",
+          "from_port": "hot_out",
+          "to_unit": "SolventMakeup",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "MakeupLean",
+          "from_unit": "SolventMakeup",
+          "from_port": "out",
+          "to_unit": "LeanCooler",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "LeanToAbsorber",
+          "from_unit": "LeanCooler",
+          "from_port": "out",
+          "to_unit": "Absorber",
+          "to_port": "liquid_feed",
+          "is_tear": true
+        },
+        {
+          "stream_name": "DenseCO2Product",
+          "from_unit": "CO2Compressor",
+          "from_port": "out",
+          "to_unit": "CO2Product",
+          "to_port": "in",
+          "is_tear": false
+        },
+        {
+          "stream_name": "CompressionCondensate",
+          "from_unit": "CO2Compressor",
+          "from_port": "condensate",
+          "to_unit": "CompCondensate",
+          "to_port": "in",
+          "is_tear": false
+        }
+      ],
+      "feed_streams": {},
+      "tear_guesses": {
+        "LeanToAbsorber": {
+          "name": "LeanToAbsorber",
+          "T": 313.15,
+          "P": 110000.00000000001,
+          "molar_flows": {
+            "H2O": 350.0,
+            "ToyAmineA": 45.0,
+            "CO2": 10.0,
+            "N2": 0.0,
+            "O2": 0.0
+          }
+        }
+      }
+    }
+  },
+  "fitting_samples": {
+    "toy_vle_carbamate": {
+      "kind": "vle",
+      "title": "ToyAmineA Synthetic VLE (Carbamate)",
+      "amine_name": "ToyAmineA_Fit",
+      "mw_g_mol": 60.0,
+      "forms_carbamate": true,
+      "default_wt_frac": 0.3,
+      "source": "Synthetic Demo Model (Literature-Free)",
+      "csv_text": "T_C,wt_pct,alpha,P_CO2_kPa\n40,30,0.15,0.004902\n40,30,0.25,0.02627\n40,30,0.35,0.1355\n40,30,0.45,1.267\n40,30,0.50,6.424\n40,30,0.55,31.22\n80,30,0.15,0.1709\n80,30,0.25,0.8909\n80,30,0.35,4.226\n80,30,0.45,26.66\n80,30,0.50,77.14\n80,30,0.55,212.7\n120,30,0.15,2.793\n120,30,0.25,13.87\n120,30,0.35,58.06\n120,30,0.45,255\n120,30,0.50,536.6\n120,30,0.55,1073"
+    },
+    "toy_vle_bicarbonate": {
+      "kind": "vle",
+      "title": "ToyAmineB Synthetic VLE (Bicarbonate)",
+      "amine_name": "ToyAmineB_Fit",
+      "mw_g_mol": 120.0,
+      "forms_carbamate": false,
+      "default_wt_frac": 0.3,
+      "source": "Synthetic Demo Model (Literature-Free)",
+      "csv_text": "T_C,wt_pct,alpha,P_CO2_kPa\n40,30,0.10,0.9568\n40,30,0.25,7.144\n40,30,0.40,22.46\n40,30,0.55,55.09\n40,30,0.70,126.8\n80,30,0.10,7.894\n80,30,0.25,57.77\n80,30,0.40,178.1\n80,30,0.55,421.8\n80,30,0.70,898.6\n120,30,0.10,41.75\n120,30,0.25,297.8\n120,30,0.40,883.9\n120,30,0.55,1964\n120,30,0.70,3765"
+    },
+    "toy_heat_of_absorption": {
+      "kind": "heat",
+      "title": "ToyAmineA Synthetic Heat of Absorption",
+      "amine_name": "ToyAmineA",
+      "mw_g_mol": 60.0,
+      "forms_carbamate": true,
+      "system_id": "TOY_AMINE_A_CO2",
+      "csv_text": "T_C,wt_pct,alpha,dH_abs_kJ_mol\n40,30,0.15,79.39\n40,30,0.30,78.60\n40,30,0.45,70.00\n40,30,0.55,39.07\n80,30,0.15,78.14\n80,30,0.30,76.13\n80,30,0.45,64.05\n80,30,0.55,42.61"
+    },
+    "toy_pure_props": {
+      "kind": "pure",
+      "title": "ToyAmineB Synthetic Pure Properties",
+      "amine_name": "ToyAmineB_Fit",
+      "formula": "C5H13NO2_sim",
+      "mw_g_mol": 120.0,
+      "psat_csv": "T_C,Psat_kPa\n80,0.264\n100,0.637\n120,1.404\n140,2.868\n160,5.485",
+      "density_csv": "T_C,rho_kg_m3\n25,1020.00\n40,1009.50\n60,995.50\n80,981.50",
+      "cp_csv": "T_C,Cp_J_mol_K\n25,260.00\n40,264.50\n60,270.50\n80,276.50"
+    },
+    "toy_dft_pka": {
+      "kind": "dft",
+      "title": "ToyAmineB Synthetic pKa(T)",
+      "amine_name": "ToyAmineB_Fit",
+      "csv_text": "T_C,pKa\n20,8.838\n25,8.726\n40,8.412\n60,8.038\n80,7.705"
+    },
+    "toy_pilot_absorber": {
+      "kind": "column",
+      "title": "Synthetic 10-Stage Absorber Output",
+      "system_id": "TOY_AMINE_A_CO2",
+      "n_stages": 10,
+      "P_top_bar": 1.01,
+      "P_bot_bar": 1.05,
+      "target_capture_pct": 91.77,
+      "csv_text": "stage,T_C,y_CO2_pct\n1,53.80,1.02\n2,63.91,1.43\n3,68.74,1.94\n4,70.27,2.57\n5,70.09,3.37\n6,68.92,4.36\n7,66.91,5.57\n8,63.94,6.99\n9,59.68,8.55\n10,53.29,10.20"
+    }
+  }
+}

@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans JP', sans-serif">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1120" height="760" rx="16" fill="#f8fafc"/>
+
+  <!-- Title Bar -->
+  <rect x="24" y="20" width="1072" height="66" rx="12" fill="#0f172a"/>
+  <text x="48" y="50" font-size="22" font-weight="700" fill="#f8fafc">ChemSim 全体マップ（30秒でわかる仕組みとつながり）</text>
+  <text x="48" y="72" font-size="13" fill="#94a3b8">「工場の排ガスから CO₂ を捕まえる装置」を、パソコンの中で実験＆自動計算するシミュレータ</text>
+
+  <!-- LAYER 1: USER INTERFACES -->
+  <rect x="24" y="106" width="1072" height="126" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="40" y="118" width="190" height="26" rx="6" fill="#e0f2fe"/>
+  <text x="52" y="136" font-size="13" font-weight="700" fill="#0369a1">① 入り口（好きな画面で操作）</text>
+
+  <!-- UI Card 1 -->
+  <rect x="40" y="156" width="242" height="62" rx="10" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="56" y="180" font-size="14" font-weight="700" fill="#0c4a6e">Obsidian 連携（Bundle）</text>
+  <text x="56" y="200" font-size="12" fill="#475569">report.md・.canvas・CSV一括出力</text>
+
+  <!-- UI Card 2 -->
+  <rect x="304" y="156" width="242" height="62" rx="10" fill="#f0fdf4" stroke="#4ade80" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="320" y="180" font-size="14" font-weight="700" fill="#14532d">Textual TUI（ターミナル）</text>
+  <text x="320" y="200" font-size="12" fill="#475569">方向キー+Enterで接続・目標計算</text>
+
+  <!-- UI Card 3 -->
+  <rect x="568" y="156" width="242" height="62" rx="10" fill="#fefce8" stroke="#facc15" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="584" y="180" font-size="14" font-weight="700" fill="#713f12">CLI（1行コマンド）</text>
+  <text x="584" y="200" font-size="12" fill="#475569">自動実行・最軽量（約79MB）</text>
+
+  <!-- UI Card 4 -->
+  <rect x="832" y="156" width="248" height="62" rx="10" fill="#faf5ff" stroke="#c084fc" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="848" y="180" font-size="14" font-weight="700" fill="#581c87">図出力（Canvas / D2）</text>
+  <text x="848" y="200" font-size="12" fill="#475569">Obsidian .canvas / 軽量 SVG</text>
+
+  <!-- Down arrows Layer 1 -> Layer 2 -->
+  <line x1="560" y1="232" x2="560" y2="262" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+
+  <!-- LAYER 2: PLANT LOOP (THE PROCESS) -->
+  <rect x="24" y="266" width="1072" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="40" y="278" width="290" height="26" rx="6" fill="#fef3c7"/>
+  <text x="52" y="296" font-size="13" font-weight="700" fill="#92400e">② プラントの仕組み（CO₂を捕まえるループ）</text>
+
+  <!-- Flue gas input -->
+  <rect x="44" y="378" width="132" height="58" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+  <text x="110" y="403" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">排ガス（入口）</text>
+  <text x="110" y="422" font-size="11" fill="#475569" text-anchor="middle">CO₂ を含む煙</text>
+
+  <!-- Arrow FlueGas -> Absorber -->
+  <line x1="176" y1="407" x2="226" y2="407" stroke="#0284c7" stroke-width="2.5" marker-end="url(#arrow-cyan)"/>
+
+  <!-- Absorber -->
+  <rect x="230" y="340" width="186" height="106" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="323" y="368" font-size="15" font-weight="700" fill="#0c4a6e" text-anchor="middle">吸収塔（Absorber）</text>
+  <text x="323" y="390" font-size="12" font-weight="600" fill="#0369a1" text-anchor="middle">役割：CO₂を吸い取る</text>
+  <text x="323" y="410" font-size="11" fill="#334155" text-anchor="middle">冷たいアミン液（約40℃）が</text>
+  <text x="323" y="426" font-size="11" fill="#334155" text-anchor="middle">スポンジのようにCO₂を吸収</text>
+
+  <!-- Clean gas output -->
+  <line x1="323" y1="340" x2="323" y2="316" stroke="#16a34a" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <rect x="242" y="276" width="162" height="36" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="323" y="299" font-size="12" font-weight="700" fill="#14532d" text-anchor="middle">きれいなガス（出口）</text>
+
+  <!-- Arrow Absorber -> HX -->
+  <line x1="416" y1="416" x2="486" y2="416" stroke="#0284c7" stroke-width="2.5" marker-end="url(#arrow-cyan)"/>
+  <text x="451" y="434" font-size="10.5" fill="#0369a1" text-anchor="middle">CO₂満タン液</text>
+
+  <!-- Heat Exchanger -->
+  <rect x="490" y="366" width="174" height="80" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2" filter="url(#shadow)"/>
+  <text x="577" y="392" font-size="14" font-weight="700" fill="#78350f" text-anchor="middle">熱交換器（HX）</text>
+  <text x="577" y="412" font-size="11.5" fill="#92400e" text-anchor="middle">熱い液⇔冷たい液で</text>
+  <text x="577" y="429" font-size="11.5" fill="#92400e" text-anchor="middle">熱を使い回して省エネ</text>
+
+  <!-- Arrow HX -> Stripper -->
+  <line x1="664" y1="416" x2="734" y2="416" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
+  <text x="699" y="434" font-size="10.5" fill="#b45309" text-anchor="middle">温まった液</text>
+
+  <!-- Stripper -->
+  <rect x="738" y="340" width="194" height="106" rx="14" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5" filter="url(#shadow)"/>
+  <text x="835" y="368" font-size="15" font-weight="700" fill="#7f1d1d" text-anchor="middle">再生塔（Stripper）</text>
+  <text x="835" y="390" font-size="12" font-weight="600" fill="#b91c1c" text-anchor="middle">役割：熱でCO₂を絞る</text>
+  <text x="835" y="410" font-size="11" fill="#334155" text-anchor="middle">底から加熱（約120℃）して</text>
+  <text x="835" y="426" font-size="11" fill="#334155" text-anchor="middle">CO₂を追い出し液を復活</text>
+
+  <!-- CO2 Product output -->
+  <line x1="835" y1="340" x2="835" y2="316" stroke="#16a34a" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <rect x="752" y="276" width="166" height="36" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="835" y="299" font-size="12" font-weight="700" fill="#14532d" text-anchor="middle">高純度 CO₂（回収！）</text>
+
+  <!-- Recycle loop (Tear stream) -->
+  <path d="M 835 446 L 835 478 L 577 478 L 577 448" fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)"/>
+  <path d="M 577 366 L 577 328 L 430 328 L 430 364 L 418 364" fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)"/>
+  <rect x="444" y="314" width="196" height="24" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="542" y="330" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">↺ 冷却して吸収塔へ戻す（循環）</text>
+
+  <!-- KPI Summary badge on right -->
+  <rect x="954" y="324" width="126" height="136" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="1017" y="348" font-size="12.5" font-weight="700" fill="#14532d" text-anchor="middle">見るべき2大スコア</text>
+  <text x="1017" y="376" font-size="12" font-weight="700" fill="#0369a1" text-anchor="middle">① CO₂ 回収率</text>
+  <text x="1017" y="393" font-size="11" fill="#334155" text-anchor="middle">目標 90% 以上</text>
+  <line x1="968" y1="406" x2="1066" y2="406" stroke="#bbf7d0" stroke-width="1.2"/>
+  <text x="1017" y="426" font-size="12" font-weight="700" fill="#b91c1c" text-anchor="middle">② 燃費（SRD）</text>
+  <text x="1017" y="443" font-size="11" fill="#334155" text-anchor="middle">GJ/tCO₂（低いほど◎）</text>
+
+  <!-- Down arrow Layer 2 -> Layer 3 -->
+  <line x1="560" y1="498" x2="560" y2="528" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow-slate)"/>
+
+  <!-- LAYER 3: CALCULATION ENGINE -->
+  <rect x="24" y="532" width="1072" height="206" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="40" y="544" width="286" height="26" rx="6" fill="#f3e8ff"/>
+  <text x="52" y="562" font-size="13" font-weight="700" fill="#6b21a8">③ 裏側の計算エンジン（3ステップで解く）</text>
+
+  <!-- Step 1 -->
+  <rect x="40" y="584" width="318" height="136" rx="10" fill="#faf5ff" stroke="#a855f7" stroke-width="1.8" filter="url(#shadow)"/>
+  <text x="56" y="608" font-size="14" font-weight="700" fill="#581c87">STEP 1：物性ルールブック</text>
+  <text x="56" y="630" font-size="12" fill="#334155">「この温度なら CO₂ が何％溶けるか」を計算</text>
+  <text x="56" y="652" font-size="11.5" fill="#475569">• Kent-Eisenberg（標準・高速）</text>
+  <text x="56" y="670" font-size="11.5" fill="#475569">• e-NRTL（厳密なイオン活量モデル）</text>
+  <text x="56" y="692" font-size="11.5" font-weight="700" fill="#7e22ce">⚡ Numba 高速化オプション対応（最大8.3倍）</text>
+
+  <line x1="358" y1="652" x2="394" y2="652" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow-slate)"/>
+
+  <!-- Step 2 -->
+  <rect x="398" y="584" width="322" height="136" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8" filter="url(#shadow)"/>
+  <text x="414" y="608" font-size="14" font-weight="700" fill="#1e3a8a">STEP 2：各機器の収支計算</text>
+  <text x="414" y="630" font-size="12" fill="#334155">「入った量＝出た量」「熱の出入り」を厳密一致</text>
+  <text x="414" y="652" font-size="11.5" fill="#475569">• 塔：全段同時 MESH ソルバ（Newton法）</text>
+  <text x="414" y="670" font-size="11.5" fill="#475569">• Rate-Based：充填物の圧力損失＆フラッディング</text>
+  <text x="414" y="692" font-size="11.5" font-weight="700" fill="#1d4ed8">✔ 質量誤差 &lt; 10⁻⁶ / 熱誤差 &lt; 10⁻⁴ を保証</text>
+
+  <line x1="720" y1="652" x2="756" y2="652" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow-slate)"/>
+
+  <!-- Step 3 -->
+  <rect x="760" y="584" width="320" height="136" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.8" filter="url(#shadow)"/>
+  <text x="776" y="608" font-size="14" font-weight="700" fill="#14532d">STEP 3：循環収束 ＆ 目標自動計算</text>
+  <text x="776" y="630" font-size="12" fill="#334155">循環ループの辻褄が合うまで自動で回し続ける</text>
+  <text x="776" y="652" font-size="11.5" fill="#475569">• Wegstein 加速法でループを自動収束</text>
+  <text x="776" y="670" font-size="11.5" fill="#475569">• Design Spec：回収率90%の熱量を逆算</text>
+  <text x="776" y="692" font-size="11.5" font-weight="700" fill="#15803d">🎯 ユーザー定義の目標式・PASS/FAIL判定対応</text>
+</svg>
