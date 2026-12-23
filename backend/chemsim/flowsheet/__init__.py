@@ -60,6 +60,19 @@ from chemsim.flowsheet.parametric import (
     run_parametric_study,
 )
 from chemsim.flowsheet.presets import get_preset, list_presets
+from chemsim.flowsheet.run_store import (
+    build_cli_repro_command,
+    build_starter_template,
+    create_run,
+    discover_recent_studies,
+    finalize_run,
+    list_runs,
+    list_starter_templates,
+    load_run_flowsheet,
+    load_run_status,
+    make_blank_flowsheet,
+    resolve_run_dir,
+)
 from chemsim.flowsheet.serialization import flowsheet_from_dict, flowsheet_to_dict
 from chemsim.flowsheet.solver import FlowsheetSolver, SimulationResult
 from chemsim.flowsheet.tui import (
@@ -72,6 +85,19 @@ from chemsim.flowsheet.tui import (
     run_topology_tui,
     save_flowsheet_json,
     toggle_connection_tear,
+)
+from chemsim.flowsheet.validation import (
+    export_validation_bundle,
+    parse_validation_kpi_csv,
+    parse_validation_profile_csv,
+    render_column_hydraulics_svg,
+    render_column_profiles_csv,
+    render_column_stage_profiles_svg,
+    render_validation_kpi_bar_svg,
+    render_validation_kpi_csv,
+    render_validation_profile_csv,
+    render_validation_report_markdown,
+    validate_simulation,
 )
 
 __all__ = [
@@ -107,6 +133,17 @@ __all__ = [
     "inspect_topology_connections",
     "is_d2_installed",
     "list_presets",
+    "list_runs",
+    "list_starter_templates",
+    "load_run_flowsheet",
+    "load_run_status",
+    "make_blank_flowsheet",
+    "build_cli_repro_command",
+    "build_starter_template",
+    "create_run",
+    "discover_recent_studies",
+    "finalize_run",
+    "resolve_run_dir",
     "run_pinch_analysis",
     "solve_multi_design_specs",
     "run_bayesian_optimization",
@@ -134,4 +171,15 @@ __all__ = [
     "set_unit_param",
     "solve_design_spec",
     "toggle_connection_tear",
+    "export_validation_bundle",
+    "parse_validation_kpi_csv",
+    "parse_validation_profile_csv",
+    "render_column_hydraulics_svg",
+    "render_column_profiles_csv",
+    "render_column_stage_profiles_svg",
+    "render_validation_kpi_bar_svg",
+    "render_validation_kpi_csv",
+    "render_validation_profile_csv",
+    "render_validation_report_markdown",
+    "validate_simulation",
 ]

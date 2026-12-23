@@ -9,8 +9,9 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from chemsim.core.components import COMPONENT_DATABANK, AmineSpec, ChemicalSystem, Component, get_component
-from chemsim.core.units import R_GAS, C_to_K
+from chemsim.core.units import C_to_K
 from chemsim.fitting.parsers import normalize_points
+from chemsim.fitting.statistics import compute_regression_statistics
 from chemsim.thermo.chemistry import get_default_equilibria_id
 from chemsim.thermo.enrtl import ElectrolyteNRTLPackage
 
@@ -252,7 +253,20 @@ def fit_vle_enrtl(
                 pts.append({"alpha": round(float(a), 4), "P_CO2_kPa": float(p_val)})
             fitted_isotherms.append({"T_C": tc, "wt_frac": wt_avg, "points": pts})
 
+        names = ["tau_we_0", "tau_we_slope", "tau_ew_0", "tau_ew_slope", "tau_ce_0"]
+        scales = [1.0, 1000.0, 1.0, 1000.0, 1.0]
+        if fit_protonation:
+            names.extend(["ln_kp_0", "b_p"])
+            scales.extend([1.0, 1000.0])
+        if forms_carbamate:
+            names.extend(["ln_kc_0", "b_c"])
+            scales.extend([1.0, 1000.0])
         return {
+            "uncertainty": compute_regression_statistics(
+                sol.fun, sol.jac / scales, names, sol.x * scales,
+                n_obs=len(valid_rows), regularized=True,
+            ),
+            "converged": bool(sol.success),
             "amine_name": amine_name,
             "mw_g_mol": float(mw_g_mol),
             "forms_carbamate": bool(forms_carbamate),
@@ -496,7 +510,23 @@ def fit_enrtl_tau(
     ss_tot = float(np.sum((ln_P_exp - np.mean(ln_P_exp)) ** 2))
     r2_log = float(1.0 - np.sum(log_diff**2) / ss_tot) if ss_tot > 1.0e-12 else 1.0
 
+    names = []
+    scales = []
+    for cat, an in pairs:
+        for direction in (f"H2O|({cat},{an})", f"({cat},{an})|H2O"):
+            names.append(f"tau[{direction}]_0")
+            scales.append(1.0)
+            if fit_temp_slope:
+                names.append(f"tau[{direction}]_slope")
+                scales.append(1000.0)
+    if fit_co2_electrolyte:
+        names.append("tau_ce_0")
+        scales.append(1.0)
     return {
+        "uncertainty": compute_regression_statistics(
+            sol.fun, sol.jac / scales, names, sol.x * scales,
+            n_obs=len(valid_rows), regularized=fit_temp_slope,
+        ),
         "system_id": system.id,
         "ion_pairs": [f"({c},{a})" for c, a in pairs],
         "n_points": len(valid_rows),

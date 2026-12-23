@@ -23,6 +23,15 @@ from chemsim.flowsheet.d2_export import (
 from chemsim.flowsheet.obsidian_canvas import flowsheet_to_obsidian_canvas
 from chemsim.flowsheet.serialization import flowsheet_to_dict
 from chemsim.flowsheet.solver import SimulationResult
+from chemsim.flowsheet.validation import (
+    _metric_curve,
+    _number,
+    _profile_columns,
+    _safe_column_names,
+    render_column_hydraulics_svg,
+    render_column_profiles_csv,
+    render_column_stage_profiles_svg,
+)
 from chemsim.thermo import get_system
 
 
@@ -92,6 +101,16 @@ def _summarize_unit_spec(unit: dict[str, Any]) -> dict[str, Any]:
             notes.append(f"dP_hot={Pa_to_bar(float(p['dP_hot'])):.2f} bar")
         if p.get("dP_cold"):
             notes.append(f"dP_cold={Pa_to_bar(float(p['dP_cold'])):.2f} bar")
+        tube = p.get("tube_side")
+        if isinstance(tube, dict) and isinstance(tube.get("geometry"), dict):
+            geom = tube["geometry"]
+            notes.append(
+                f"tube side={tube.get('side')}, D={geom.get('inner_diameter_m')} m, "
+                f"L/pass={geom.get('tube_length_m')} m, tubes/pass={geom.get('tubes_per_pass')}, "
+                f"passes={geom.get('passes', 1)}, μ={tube.get('viscosity_Pa_s')} Pa·s, "
+                f"roughness={geom.get('roughness_m', 0)} m, K={geom.get('minor_loss_coefficient', 0)}, "
+                f"η={tube.get('pump_efficiency', 0.75)}, multiplier={tube.get('pressure_drop_multiplier', 1)}"
+            )
 
     elif u_type == "Heater":
         spec = str(p.get("spec", "outlet_temp"))
@@ -328,6 +347,40 @@ def _fmt(val: Any, digits: int = 3, suffix: str = "") -> str:
     return f"{val}{suffix}"
 
 
+def _column_profile_report(sim_dict, artifact_files):
+    columns = _profile_columns(sim_dict)
+    if not columns:
+        return []
+    names = _safe_column_names(columns)
+    lines = [
+        "", "## 8. 塔内プロファイル（Column Stage Profiles）", "",
+        "| 塔 | 段数 | 塔頂 T (°C) | 最高 T (°C) | 最高温度段 | 塔底 T (°C) | Lean α | Rich α | 最大 Flooding (%) | 平均 Ha | 平均 E | 総差圧 (Pa) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    embeds = []
+    for name, profiles in columns.items():
+        unit = sim_dict["unit_results"][name]
+        hydraulic = unit.get("hydraulics") or {}
+        temperatures = dict(_metric_curve(profiles, "T_C"))
+        peak_stage = max(temperatures, key=temperatures.get, default=None)
+        top_stage, bottom_stage = (_number(profiles[i].get("stage")) for i in (0, -1))
+        values = [
+            name.replace("|", r"\|"), str(len(profiles)), _fmt(temperatures.get(top_stage), 1),
+            _fmt(temperatures.get(peak_stage), 1), _fmt(peak_stage, 0),
+            _fmt(temperatures.get(bottom_stage), 1), _fmt(_number(unit.get("lean_loading")), 4),
+            _fmt(_number(unit.get("rich_loading")), 4),
+            _fmt(_number(hydraulic.get("max_flooding_pct")), 1),
+            _fmt(_number(hydraulic.get("avg_Ha"))), _fmt(_number(hydraulic.get("avg_E_enhancement"))),
+            _fmt(_number(hydraulic.get("total_dP_Pa")), 1),
+        ]
+        lines.append("| " + " | ".join(values) + " |")
+        for suffix, label in (("profiles", "Profiles"), ("hydraulics", "Hydraulics")):
+            filename = f"{names[name]}_{suffix}.svg"
+            if filename in artifact_files:
+                embeds.append(f"![{name} {label}](./{filename})")
+    return lines + ["", *embeds]
+
+
 def render_report_markdown(
     flowsheet: Any,
     sim_result: SimulationResult | dict[str, Any],
@@ -335,6 +388,7 @@ def render_report_markdown(
     *,
     title: str | None = None,
     artifact_files: list[str] | None = None,
+    include_profiles: bool = True,
 ) -> str:
     """Render an audit-ready Markdown calculation report with explicit assumptions and results."""
     fs_dict = _as_fs_dict(flowsheet)
@@ -442,6 +496,21 @@ def render_report_markdown(
         ]
     )
 
+    for unit_name, result in (sim_dict.get("unit_results", {}) or {}).items():
+        tube = result.get("tube_side") if isinstance(result, dict) else None
+        if not isinstance(tube, dict):
+            continue
+        lines.extend([
+            "",
+            f"### 管側圧損・熱回収（`{unit_name}`）",
+            "",
+            "| 管側 | 熱回収量 [kW] | 必要面積 [m²] | 圧損 [kPa] | 追加ポンプ軸動力 [kW] |",
+            "| :--- | ---: | ---: | ---: | ---: |",
+            f"| {tube['side']} | {result['duty_W'] * 1.0e-3:.3f} | "
+            f"{result['area_required_m2']:.3f} | {tube['pressure_drop_Pa'] * 1.0e-3:.3f} | "
+            f"{tube['additional_pump_shaft_power_W'] * 1.0e-3:.3f} |",
+        ])
+
     # Section 5: Material & Energy Balance Closure Details
     mass_bal = sim_dict.get("mass_balance", {}) or {}
     energy_bal = sim_dict.get("energy_balance", {}) or {}
@@ -537,9 +606,12 @@ def render_report_markdown(
                 f"{_fmt(s.get('vapor_fraction'), 3)} | {_fmt(s.get('co2_loading'), 4)} |"
             )
 
-    # Section 7: Bundled artifacts
+    if include_profiles:
+        lines.extend(_column_profile_report(sim_dict, set(artifact_files or [])))
+
     if artifact_files:
-        lines.extend(["", "## 7. 同梱アーティファクト（Bundled Artifacts）", ""])
+        section = 9 if include_profiles and _profile_columns(sim_dict) else 8
+        lines.extend(["", f"## {section}. 同梱アーティファクト（Bundled Artifacts）", ""])
         for fname in artifact_files:
             lines.append(f"- [`{fname}`](./{fname})")
 
@@ -597,7 +669,9 @@ def build_bundle_files(
     include_d2: bool = True,
     include_canvas: bool = True,
     include_csv: bool = True,
+    include_profiles: bool = True,
     extra_context: dict[str, Any] | None = None,
+    run_id: str | None = None,
 ) -> tuple[dict[str, bytes], dict[str, Any]]:
     """Build all calculation artifacts in memory and return ``(files_by_name, manifest)``."""
     fs_dict = _as_fs_dict(flowsheet)
@@ -641,6 +715,18 @@ def build_bundle_files(
             json.dumps(canvas_obj, indent=2, ensure_ascii=False) + "\n"
         ).encode("utf-8")
 
+    if include_profiles:
+        columns = _profile_columns(sim_dict)
+        names = _safe_column_names(columns)
+        for unit, profiles in columns.items():
+            prefix = names[unit]
+            files[f"{prefix}_profiles.csv"] = render_column_profiles_csv(profiles).encode()
+            files[f"{prefix}_profiles.svg"] = render_column_stage_profiles_svg(unit, profiles).encode()
+            hydraulics = sim_dict["unit_results"][unit].get("hydraulics")
+            svg = render_column_hydraulics_svg(unit, profiles, hydraulics=hydraulics)
+            if svg:
+                files[f"{prefix}_hydraulics.svg"] = svg.encode()
+
     # Render report.md last so it lists every sibling artifact accurately
     artifact_list = ["report.md"] + sorted(files.keys()) + ["manifest.json"]
     report_md = render_report_markdown(
@@ -649,6 +735,7 @@ def build_bundle_files(
         assumptions,
         title=title,
         artifact_files=artifact_list,
+        include_profiles=include_profiles,
     )
     files["report.md"] = report_md.encode("utf-8")
 
@@ -669,6 +756,9 @@ def build_bundle_files(
             for fname, content in sorted(files.items())
         ],
     }
+    resolved_run_id = run_id or (sim_dict.get("run_id") if isinstance(sim_dict, dict) else None)
+    if resolved_run_id:
+        manifest["run_id"] = str(resolved_run_id)
     files["manifest.json"] = (
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     ).encode("utf-8")
@@ -684,7 +774,9 @@ def export_calculation_bundle(
     include_d2: bool = True,
     include_canvas: bool = True,
     include_csv: bool = True,
+    include_profiles: bool = True,
     extra_context: dict[str, Any] | None = None,
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Write a complete, assumption-explicit calculation artifact bundle to ``output_dir``."""
     out_dir = Path(output_dir)
@@ -696,7 +788,9 @@ def export_calculation_bundle(
         include_d2=include_d2,
         include_canvas=include_canvas,
         include_csv=include_csv,
+        include_profiles=include_profiles,
         extra_context=extra_context,
+        run_id=run_id,
     )
     written: list[str] = []
     for fname, content in files.items():
@@ -720,7 +814,9 @@ def export_calculation_bundle_zip(
     include_d2: bool = True,
     include_canvas: bool = True,
     include_csv: bool = True,
+    include_profiles: bool = True,
     extra_context: dict[str, Any] | None = None,
+    run_id: str | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
     """Build an in-memory ZIP archive containing all calculation artifacts."""
     files, manifest = build_bundle_files(
@@ -730,7 +826,9 @@ def export_calculation_bundle_zip(
         include_d2=include_d2,
         include_canvas=include_canvas,
         include_csv=include_csv,
+        include_profiles=include_profiles,
         extra_context=extra_context,
+        run_id=run_id,
     )
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:

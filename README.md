@@ -76,9 +76,14 @@ CHEMSIM_DATAPACKS=synthetic_demo uv run pytest \
 ## ドキュメント（Obsidian Vault 対応）
 
 - **起動・基本操作ガイド**: [`docs/obsidian_manual/01_QuickStart_and_UI.md`](docs/obsidian_manual/01_QuickStart_and_UI.md)
+- **熱交換器の概略設計・性能計算** [Python API と計算例](docs/heat_exchanger_design.md)
 - **ビジュアルツアー（構成図＋TUI 実画面）**: [`docs/obsidian_manual/07_Visual_Infographic_Tour.md`](docs/obsidian_manual/07_Visual_Infographic_Tour.md)
 - **30 秒全体マップ**: [`docs/chemsim_overview.svg`](docs/chemsim_overview.svg) / [`docs/chemsim_overview.canvas`](docs/chemsim_overview.canvas)
 - **エージェントスキル**: [`.agents/skills/chemsim/SKILL.md`](.agents/skills/chemsim/SKILL.md)
+
+## ライセンスと外部データ
+
+ChemSim のソースコードは [MIT License](LICENSE) です。熱交換器の圧損フィッティングに使う外部測定データと、実測から得た係数はローカルで管理し、公開版から除外します。同梱のデータパックは合成デモです。
 
 ---
 

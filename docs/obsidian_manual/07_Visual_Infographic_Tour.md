@@ -14,9 +14,14 @@ ChemSim TUI の全体アーキテクチャと、ターミナル操作画面（Te
 
 ## 2. 日本語 IME 完全対応 Textual TUI（80×24〜大画面レスポンシブ）
 
-> **見るポイント**: **矢印キー（↑↓←→）と Enter だけ** でツールバー・Units/Connections テーブル・全モーダル（Add Unit / Add Flow / Objectives / Guide）を完結操作可能。狭い画面（80×24）では 2D マップを自動退避してテーブル表示を維持します。
+**Flow** では装置間の接続を矢印で表示します。**Streams** で同じ番号の行を選ぶと、ストリーム名と接続元・接続先のポートを確認できます。
 
-![Textual TUI Topology](../screenshots/08_tui_topology.svg)
+```text
+[Absorber] -- #1 --> [Stripper]
+[Stripper] -- #2 --> [Absorber] [TEAR ↺]
+```
+
+高さが26行未満の端末では、Streams を表示したまま Flow を自動で隠します。ツールバーの **Flow** で表示を切り替えられます。
 
 ---
 

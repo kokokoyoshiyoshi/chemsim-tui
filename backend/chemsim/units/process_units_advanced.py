@@ -7,6 +7,7 @@ from typing import Any
 
 from scipy.optimize import brentq
 
+from chemsim.core.hydraulics import darcy_friction_factor
 from chemsim.core.stream import MaterialStream
 from chemsim.core.units import K_to_C, Pa_to_bar, R_GAS
 from chemsim.thermo.base import PropertyPackage
@@ -188,14 +189,7 @@ class PipeSegment(UnitOperation):
         vel = v_dot / area
         re = rho * vel * D / max(mu, 1.0e-9)
 
-        if re <= 1.0e-3:
-            f_d = 0.0
-        elif re < 2300.0:
-            f_d = 64.0 / re
-        else:
-            # Explicit Haaland correlation for Darcy friction factor
-            inv_sqrt_f = -1.8 * math.log10(((eps / D) / 3.7) ** 1.11 + 6.9 / re)
-            f_d = 1.0 / (inv_sqrt_f * inv_sqrt_f)
+        f_d = darcy_friction_factor(re, eps / D) if re > 1.0e-3 else 0.0
 
         dp_fric = f_d * (L / D) * 0.5 * rho * vel * vel
         dp_grav = rho * _G_ACCEL * dz

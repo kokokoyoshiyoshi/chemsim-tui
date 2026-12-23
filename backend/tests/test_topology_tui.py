@@ -35,12 +35,14 @@ def test_topology_inspection_and_static_render_all_presets():
 
         rendered = render_topology_text(fs, width=100, color=False)
         for u_name in fs.units:
-            short = u_name if len(u_name) <= 13 else (u_name[:12] + "…")
-            assert f"[{short}]" in rendered
-        for conn in fs.connections:
-            assert conn.stream_name in rendered
-            assert f"{conn.from_unit}:{conn.from_port}" in rendered
-            assert f"{conn.to_unit}:{conn.to_port}" in rendered
+            assert f"[{u_name}]" in rendered
+        flow, streams = rendered.split("\nStreams\n")
+        for number, conn in enumerate(fs.connections, start=1):
+            assert f"[{conn.from_unit}] -- #{number} --> [{conn.to_unit}]" in flow
+            assert (
+                f"#{number} {conn.stream_name}  "
+                f"{conn.from_unit}:{conn.from_port} -> {conn.to_unit}:{conn.to_port}"
+            ) in streams
         if info["tear_streams"]:
             assert "[TEAR ↺]" in rendered
 
@@ -161,7 +163,8 @@ def test_cli_tui_static_and_new_subcommands():
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "2D Topology Map" in proc.stdout
+    assert "\nFlow\n" in proc.stdout
+    assert "\nStreams\n" in proc.stdout
     assert "RichSplitter" in proc.stdout
     assert "[TEAR ↺]" in proc.stdout
     assert "All units and streams are cleanly connected." in proc.stdout
@@ -378,14 +381,15 @@ def test_textual_tui_responsive_sizes_and_arrow_enter_only_navigation():
                     # Map auto-hides on short 24-row terminal so tables remain usable
                     assert app.query_one("#map-panel").display is False
 
-                    # Traverse all 10 toolbar buttons with Right arrow only
+                    # Traverse all toolbar buttons with Right arrow only
                     await pilot.press("up")
                     assert app.focused.id == "btn-add-unit"
+                    n_btns = len(app._ACTION_BUTTON_IDS)
                     seen = [app.focused.id]
-                    for _ in range(9):
+                    for _ in range(n_btns - 1):
                         await pilot.press("right")
                         seen.append(app.focused.id)
-                    assert len(set(seen)) == 10
+                    assert len(set(seen)) == n_btns
 
                     # Wrap to +Unit, open AddUnitModal with Enter, navigate all fields with Down/Left/Enter
                     await pilot.press("right", "enter")
@@ -421,6 +425,45 @@ def test_textual_tui_responsive_sizes_and_arrow_enter_only_navigation():
                     await pilot.press("right", "down", "enter")
                     await pilot.pause()
                     assert not isinstance(app.screen, WorkflowGuideModal)
+
+    asyncio.run(_scenario())
+
+
+def test_textual_flow_numbers_and_stream_details():
+    """Keep arrow labels and editable stream rows in sync on narrow terminals."""
+    pytest.importorskip("textual")
+    import asyncio
+
+    from textual.containers import VerticalScroll
+    from textual.widgets import DataTable, Static
+
+    from chemsim.flowsheet.textual_tui import ChemSimTopologyApp
+
+    fs = get_preset("toy_advanced_capture")
+    app = ChemSimTopologyApp(fs)
+
+    async def _scenario() -> None:
+        async with app.run_test(size=(60, 30)) as pilot:
+            flow = app.query_one("#flow-lines", Static)
+            panel = app.query_one("#map-panel", VerticalScroll)
+            table = app.query_one("#conns-table", DataTable)
+            assert panel.max_scroll_y > 0
+            for i, conn in enumerate(fs.connections):
+                assert f"[{conn.from_unit}] -- #{i + 1} --> [{conn.to_unit}]" in flow.render().plain
+                number, name, *_ = table.get_row(conn.stream_name)
+                assert (number, name.plain) == (str(i + 1), conn.stream_name)
+
+            await pilot.press("right", "down")
+            conn = fs.connections[1]
+            detail = app.query_one("#detail-bar", Static).render().plain
+            assert f"Stream #2 {conn.stream_name}" in detail
+            assert f"From: {conn.from_unit}:{conn.from_port}" in detail
+            assert f"To: {conn.to_unit}:{conn.to_port}" in detail
+
+            await pilot.resize_terminal(80, 24)
+            await pilot.pause()
+            assert not panel.display
+            assert table.row_count == len(fs.connections)
 
     asyncio.run(_scenario())
 
@@ -600,13 +643,18 @@ def test_textual_tui_escape_closes_all_modals_without_quitting_app():
         ChemSimTopologyApp,
         ConfirmModal,
         EditColumnModal,
+        EditFeedModal,
         EditSolventBlendModal,
+        EditUnitParamsModal,
         FittingModal,
+        FlowsheetSettingsModal,
         ItemActionModal,
         ObjectivesModal,
         ObjectivesResultModal,
+        OpenFileModal,
         SaveModal,
         StageTutorialModal,
+        StartLauncherModal,
         WorkflowGuideModal,
     )
 
@@ -634,6 +682,11 @@ def test_textual_tui_escape_closes_all_modals_without_quitting_app():
                 ),
                 FittingModal(),
                 WorkflowGuideModal(),
+                StartLauncherModal(),
+                OpenFileModal(),
+                FlowsheetSettingsModal(),
+                EditFeedModal("Feed_1", {}, "TOY_AMINE_A_CO2"),
+                EditUnitParamsModal({"name": "Heater_1", "unit_type": "Heater", "params": {"T_out": 350.0}}),
             ]
 
             for modal in modals:

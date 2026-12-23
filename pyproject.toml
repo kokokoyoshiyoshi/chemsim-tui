@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
+chemsim = "chemsim.cli:main"
 chemsim-tui = "chemsim.tui_entry:main"
 
 [project.optional-dependencies]

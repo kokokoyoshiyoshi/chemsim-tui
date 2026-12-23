@@ -9,6 +9,7 @@ import numpy as np
 
 from chemsim.core.units import C_W0, R_GAS, C_to_K
 from chemsim.fitting.parsers import normalize_points
+from chemsim.fitting.statistics import compute_regression_statistics
 
 
 def convert_dft_or_pka(
@@ -79,6 +80,16 @@ def convert_dft_or_pka(
 
         return {
             "mode": "table",
+            "uncertainty": compute_regression_statistics(
+                pred - lnK_arr, X, ["A", "B"], coef,
+                derived_transforms=[
+                    {
+                        "name": "pKa_25C", "value": -lnK_25 / math.log(10.0),
+                        "gradient": [-1 / math.log(10.0), -1 / (t25 * math.log(10.0))],
+                    },
+                    {"name": "dH_deprot_kJ_mol", "value": dh_kj, "gradient": [0.0, -R_GAS * 1e-3]},
+                ],
+            ),
             "protonation_lnK_coeffs": [A, B, 0.0, 0.0],
             "pKa_25C": float(-lnK_25 / math.log(10.0)),
             "dH_deprot_kJ_mol": float(dh_kj),

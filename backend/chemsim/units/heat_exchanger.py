@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
+from dataclasses import asdict
 from typing import Any
 
 from scipy.optimize import brentq
 
 from chemsim.core.stream import MaterialStream
+from chemsim.heat_exchanger import TubeSideGeometry, lmtd, rate_tube_side
 from chemsim.thermo.base import FlashResult, PropertyPackage
 from chemsim.units.base import UnitOperation
 
@@ -32,6 +34,7 @@ class HeatExchanger(UnitOperation):
             "n_zones": 10,  # Number of enthalpy zones for internal pinch & phase-change analysis
             "dP_hot": 0.0,
             "dP_cold": 0.0,
+            "tube_side": None,  # Optional single-phase liquid pressure-drop model
         }
         if params:
             defaults.update(params)
@@ -48,9 +51,7 @@ class HeatExchanger(UnitOperation):
     def _lmtd_pair(dt1: float, dt2: float) -> float:
         if dt1 <= 1.0e-6 or dt2 <= 1.0e-6:
             return 0.0
-        if abs(dt1 - dt2) < 1.0e-4:
-            return 0.5 * (dt1 + dt2)
-        return float((dt1 - dt2) / math.log(dt1 / dt2))
+        return lmtd(dt1, dt2)
 
     def _analyze_zones(
         self,
@@ -178,8 +179,40 @@ class HeatExchanger(UnitOperation):
                 f"HeatExchanger '{self.name}' requires both 'hot_in' and 'cold_in' streams."
             )
 
-        P_hot_out = max(1000.0, hot_in.P - float(self.params.get("dP_hot", 0.0)))
-        P_cold_out = max(1000.0, cold_in.P - float(self.params.get("dP_cold", 0.0)))
+        inlets_by_side = {"hot": hot_in, "cold": cold_in}
+        drops = {side: float(self.params.get(f"dP_{side}", 0.0)) for side in inlets_by_side}
+        tube_result = None
+        tube_side = self.params.get("tube_side")
+        if tube_side is not None:
+            if not isinstance(tube_side, dict):
+                raise ValueError("tube_side must be an object.")
+            side = tube_side.get("side")
+            if side not in ("hot", "cold"):
+                raise ValueError("tube_side.side must be 'hot' or 'cold'.")
+            if drops[side] != 0:
+                raise ValueError(f"Set dP_{side} to zero when modeling that side's tube loss.")
+            geometry = tube_side.get("geometry")
+            viscosity = tube_side.get("viscosity_Pa_s")
+            if not isinstance(geometry, dict) or viscosity is None:
+                raise ValueError("tube_side requires geometry and viscosity_Pa_s.")
+            tube_in = inlets_by_side[side]
+            if tube_in.vapor_fraction > 1.0e-6:
+                raise ValueError("Tube-side hydraulics require a liquid inlet.")
+            hydraulic = rate_tube_side(
+                TubeSideGeometry(**geometry),
+                mass_flow_kg_s=tube_in.mass_flow,
+                density_kg_m3=tube_in.liquid_density,
+                viscosity_Pa_s=float(viscosity),
+                pump_efficiency=float(tube_side.get("pump_efficiency", 0.75)),
+                pressure_drop_multiplier=float(tube_side.get("pressure_drop_multiplier", 1.0)),
+            )
+            drops[side] = hydraulic.pressure_drop_Pa
+            if tube_in.P - drops[side] < 1000.0:
+                raise ValueError("Tube-side pressure drop leaves outlet pressure below 1000 Pa.")
+            tube_result = {"side": side, **asdict(hydraulic)}
+
+        P_hot_out = max(1000.0, hot_in.P - drops["hot"])
+        P_cold_out = max(1000.0, cold_in.P - drops["cold"])
 
         spec = str(self.params.get("spec", "min_approach"))
         hot_res: FlashResult
@@ -325,6 +358,10 @@ class HeatExchanger(UnitOperation):
         cold_out = MaterialStream(name=f"{self.name}_cold_out", T=cold_res.T, P=cold_res.P, molar_flows=dict(cold_in.molar_flows))
         thermo.apply_flash_to_stream(hot_out, hot_res)
         thermo.apply_flash_to_stream(cold_out, cold_res)
+        if tube_result is not None:
+            tube_out = hot_out if tube_result["side"] == "hot" else cold_out
+            if tube_out.vapor_fraction > 1.0e-6:
+                raise ValueError("Tube-side hydraulics require a liquid outlet.")
 
         dT_hot_end = hot_in.T - cold_out.T
         dT_cold_end = hot_out.T - cold_in.T
@@ -383,4 +420,6 @@ class HeatExchanger(UnitOperation):
             "cold_outlet_vapor_fraction": float(cold_out.vapor_fraction),
             "hot_outlet_vapor_fraction": float(hot_out.vapor_fraction),
         }
+        if tube_result is not None:
+            self.results["tube_side"] = tube_result
         return {"hot_out": hot_out, "cold_out": cold_out}

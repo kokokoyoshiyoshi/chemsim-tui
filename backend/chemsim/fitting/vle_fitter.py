@@ -11,6 +11,7 @@ from scipy.optimize import least_squares
 from chemsim.core.components import COMPONENT_DATABANK, AmineSpec, ChemicalSystem, Component, get_component
 from chemsim.core.units import R_GAS, C_to_K
 from chemsim.fitting.parsers import normalize_points
+from chemsim.fitting.statistics import compute_regression_statistics
 from chemsim.thermo.kent_eisenberg import KentEisenbergPackage
 
 
@@ -180,6 +181,7 @@ def fit_vle_kent_eisenberg(
                 res[idx] = math.log(p_calc / r["P_Pa"])
             return res
 
+        best_sol = None
         # Build multi-start initial guesses & bounds
         if fixed_protonation_lnK is not None:
             if not forms_carbamate:
@@ -192,7 +194,6 @@ def fit_vle_kent_eisenberg(
                 else:
                     starts = [np.array([-2.0, -3000.0]), np.array([-4.0, -2000.0])]
                     bounds = (np.array([-12.0, -8000.0]), np.array([8.0, 2000.0]))
-                best_sol = None
                 for x0 in starts:
                     sol = least_squares(
                         residual_vec, x0, bounds=bounds, method="trf", loss="soft_l1", f_scale=0.3, max_nfev=120
@@ -226,7 +227,6 @@ def fit_vle_kent_eisenberg(
                     ]
                     bounds = (np.array([-32.0, -9500.0]), np.array([-13.0, -1000.0]))
 
-            best_sol = None
             for x0 in starts:
                 sol = least_squares(
                     residual_vec,
@@ -304,7 +304,27 @@ def fit_vle_kent_eisenberg(
                 pts.append({"alpha": round(float(a), 4), "P_CO2_kPa": float(p_c)})
             fitted_isotherms.append({"T_C": tc, "wt_frac": wt_avg, "points": pts})
 
+        names = []
+        if fixed_protonation_lnK is None:
+            names.extend(["c0_p"] if single_temp else ["c0_p", "c1_p"])
+        if forms_carbamate:
+            names.extend(["c0_c"] if single_temp else ["c0_c", "c1_c"])
+        ln_kp_gradient = {"c0_p": 1.0, "c1_p": 1.0 / T_25 - 1.0 / T0}
+        pka_gradient = [-ln_kp_gradient.get(name, 0.0) / math.log(10.0) for name in names]
+        uncertainty = compute_regression_statistics(
+            log_diff, best_sol.jac if best_sol is not None else np.empty((len(valid_rows), 0)),
+            names, best_theta,
+            derived_transforms=[
+                {"name": "pKa_25C", "value": pka_25, "gradient": pka_gradient},
+                {
+                    "name": "dH_deprot_kJ_mol", "value": dh_deprot_kj,
+                    "gradient": [-R_GAS * 1e-3 if name == "c1_p" else 0.0 for name in names],
+                },
+            ],
+        )
         return {
+            "uncertainty": uncertainty,
+            "converged": best_sol is None or bool(best_sol.success),
             "amine_name": amine_name,
             "mw_g_mol": float(mw_g_mol),
             "forms_carbamate": bool(forms_carbamate),

@@ -18,33 +18,8 @@ _ANSI_BOLD = "\x1b[1m"
 _ANSI_RED = "\x1b[31m"
 _ANSI_GREEN = "\x1b[32m"
 _ANSI_YELLOW = "\x1b[33m"
-_ANSI_BLUE = "\x1b[34m"
-_ANSI_MAGENTA = "\x1b[35m"
 _ANSI_CYAN = "\x1b[36m"
 _ANSI_REV = "\x1b[7m"
-
-_UNIT_ANSI: dict[str, str] = {
-    "Absorber": _ANSI_CYAN,
-    "Column": _ANSI_CYAN,
-    "Stripper": _ANSI_RED,
-    "HeatExchanger": _ANSI_YELLOW,
-    "Valve": _ANSI_YELLOW,
-    "Pump": _ANSI_GREEN,
-    "Compressor": _ANSI_MAGENTA,
-    "MultiStageCompressor": _ANSI_MAGENTA,
-    "DirectContactCooler": _ANSI_CYAN,
-    "WaterWash": _ANSI_CYAN,
-    "Reclaimer": _ANSI_YELLOW,
-    "Reactor": _ANSI_YELLOW,
-    "Membrane": _ANSI_MAGENTA,
-    "Product": _ANSI_GREEN,
-    "SolventMakeup": _ANSI_GREEN,
-    "Feed": _ANSI_BLUE,
-    "Heater": _ANSI_CYAN,
-    "Splitter": _ANSI_MAGENTA,
-    "Mixer": _ANSI_MAGENTA,
-    "Flash": _ANSI_MAGENTA,
-}
 
 AVAILABLE_UNIT_TYPES: tuple[str, ...] = tuple(UNIT_CLASSES.keys())
 
@@ -291,145 +266,19 @@ def inspect_topology_connections(flowsheet: Any) -> dict[str, Any]:
     }
 
 
-def _place_nodes_on_grid(
-    units: list[dict[str, Any]],
-    map_w: int,
-    map_h: int,
-) -> dict[str, tuple[int, int, str]]:
-    """Map unit (x, y) positions onto a collision-free character grid (col, row, label)."""
-    if not units:
-        return {}
-
-    xs = [float((u.get("position") or {}).get("x", 0.0)) for u in units]
-    ys = [float((u.get("position") or {}).get("y", 0.0)) for u in units]
-    min_x, max_x = min(xs), max(xs)
-    min_y, max_y = min(ys), max(ys)
-    span_x = max(max_x - min_x, 1.0)
-    span_y = max(max_y - min_y, 1.0)
-
-    placed: dict[str, tuple[int, int, str]] = {}
-    occupied: list[tuple[int, int, int]] = []
-
-    for u in units:
-        name = str(u.get("name", "Unit"))
-        pos = u.get("position") or {}
-        ux = float(pos.get("x", 0.0))
-        uy = float(pos.get("y", 0.0))
-
-        short_name = name if len(name) <= 13 else (name[:12] + "…")
-        tag = f"[{short_name}]"
-        tag_len = len(tag)
-
-        usable_w = max(1, map_w - tag_len - 2)
-        usable_h = max(1, map_h - 3)
-        col = 1 + int(round(((ux - min_x) / span_x) * usable_w))
-        row = 1 + int(round(((uy - min_y) / span_y) * usable_h))
-        col = max(1, min(map_w - tag_len - 1, col))
-        row = max(1, min(map_h - 2, row))
-
-        def _collides(r: int, c0: int, c1: int) -> bool:
-            return any(orow == r and not (c1 + 1 < oc0 or c0 > oc1 + 1) for orow, oc0, oc1 in occupied)
-
-        if _collides(row, col, col + tag_len - 1):
-            for dr in (1, -1, 2, -2, 3, -3):
-                cand_r = row + dr
-                if 1 <= cand_r <= map_h - 2 and not _collides(cand_r, col, col + tag_len - 1):
-                    row = cand_r
-                    break
-
-        occupied.append((row, col, col + tag_len - 1))
-        placed[name] = (col, row, tag)
-
-    return placed
+def _flow_line(conn: dict[str, Any], number: int) -> str:
+    """Show one numbered connection without using unit coordinates."""
+    src = conn.get("from_unit") or "?"
+    dst = conn.get("to_unit") or "?"
+    tear = " [TEAR ↺]" if conn.get("is_tear") else ""
+    return f"[{src}] -- #{number} --> [{dst}]{tear}"
 
 
-def _draw_2d_map(
-    info: dict[str, Any],
-    *,
-    width: int,
-    height: int = 16,
-    color: bool = True,
-    selected_unit: str | None = None,
-    selected_stream: str | None = None,
-) -> list[str]:
-    """Render a compact 2D Unicode flowsheet topology map with connectors."""
-    map_w = max(56, min(width, 112))
-    map_h = max(10, height)
-    grid: list[list[str]] = [[" " for _ in range(map_w)] for _ in range(map_h)]
-
-    grid[0][0] = "┌"
-    grid[0][map_w - 1] = "┐"
-    grid[map_h - 1][0] = "└"
-    grid[map_h - 1][map_w - 1] = "┘"
-    for c in range(1, map_w - 1):
-        grid[0][c] = "─"
-        grid[map_h - 1][c] = "─"
-    for r in range(1, map_h - 1):
-        grid[r][0] = "│"
-        grid[r][map_w - 1] = "│"
-
-    title = " 2D Topology Map "
-    if len(title) < map_w - 4:
-        for i, ch in enumerate(title):
-            grid[0][2 + i] = ch
-
-    placed = _place_nodes_on_grid(info["units"], map_w, map_h)
-
-    for conn in info["connections"]:
-        f_u = str(conn.get("from_unit", ""))
-        t_u = str(conn.get("to_unit", ""))
-        if f_u not in placed or t_u not in placed:
-            continue
-        fc, fr, ftag = placed[f_u]
-        tc, tr, ttag = placed[t_u]
-        x0 = fc + len(ftag) // 2
-        y0 = fr
-        x1 = tc + len(ttag) // 2
-        y1 = tr
-        is_tear = bool(conn.get("is_tear"))
-        h_ch = "·" if is_tear else "─"
-        v_ch = "┆" if is_tear else "│"
-
-        step_x = 1 if x1 >= x0 else -1
-        for x in range(x0, x1, step_x):
-            if 1 <= y0 < map_h - 1 and 1 <= x < map_w - 1 and grid[y0][x] == " ":
-                grid[y0][x] = h_ch
-        step_y = 1 if y1 >= y0 else -1
-        for y in range(y0, y1, step_y):
-            if 1 <= y < map_h - 1 and 1 <= x1 < map_w - 1 and grid[y][x1] == " ":
-                grid[y][x1] = v_ch
-
-    unit_types = {str(u["name"]): str(u.get("unit_type", "")) for u in info["units"]}
-    highlight_units: set[str] = set()
-    if selected_unit:
-        highlight_units.add(selected_unit)
-    if selected_stream:
-        for conn in info["connections"]:
-            if conn.get("stream_name") == selected_stream:
-                highlight_units.add(str(conn.get("from_unit", "")))
-                highlight_units.add(str(conn.get("to_unit", "")))
-
-    row_tags: dict[int, list[tuple[int, int, str, str]]] = {}
-    for u_name, (col, row, tag) in placed.items():
-        for i, ch in enumerate(tag):
-            if 1 <= col + i < map_w - 1:
-                grid[row][col + i] = ch
-        row_tags.setdefault(row, []).append((col, col + len(tag), u_name, tag))
-
-    lines: list[str] = []
-    for r in range(map_h):
-        raw_line = "".join(grid[r])
-        if not color or r not in row_tags:
-            lines.append(raw_line)
-            continue
-        colored = raw_line
-        for c0, c1, u_name, _tag in sorted(row_tags[r], key=lambda item: item[0], reverse=True):
-            c_code = _UNIT_ANSI.get(unit_types.get(u_name, ""), _ANSI_CYAN)
-            prefix = (_ANSI_BOLD + _ANSI_REV + c_code) if u_name in highlight_units else (_ANSI_BOLD + c_code)
-            colored = colored[:c0] + prefix + colored[c0:c1] + _ANSI_RESET + colored[c1:]
-        lines.append(colored)
-
-    return lines
+def _stream_endpoints(conn: dict[str, Any]) -> tuple[str, str]:
+    return (
+        f"{conn.get('from_unit', '')}:{conn.get('from_port', '')}",
+        f"{conn.get('to_unit', '')}:{conn.get('to_port', '')}",
+    )
 
 
 def render_topology_text(
@@ -440,9 +289,9 @@ def render_topology_text(
     selected_unit: str | None = None,
     selected_stream: str | None = None,
 ) -> str:
-    """Render flowsheet connection status (2D map + connection table + diagnostics) as text."""
+    """Render numbered flow lines, a stream list, and connection diagnostics."""
     info = inspect_topology_connections(flowsheet)
-    eff_w = max(72, min(int(width), 124))
+    eff_w = max(1, min(int(width), 124))
 
     def _c(text: str, code: str) -> str:
         return f"{code}{text}{_ANSI_RESET}" if color else text
@@ -466,31 +315,30 @@ def render_topology_text(
         sep,
     ]
 
-    out.extend(
-        _draw_2d_map(
-            info,
-            width=eff_w,
-            height=15,
-            color=color,
-            selected_unit=selected_unit,
-            selected_stream=selected_stream,
-        )
-    )
-    out.append("")
-    out.append(_c("Connections", _ANSI_BOLD))
-    out.append(thin)
-    out.append(f"{'Stream':<20} {'From (Unit:port)':<28} {'->':^4} {'To (Unit:port)':<28} {'Flags'}")
-    out.append(thin)
+    out.append(_c("Flow", _ANSI_BOLD))
+    if not info["connections"]:
+        out.append("(No streams)")
+    for number, conn in enumerate(info["connections"], start=1):
+        line = _flow_line(conn, number)
+        if (selected_stream is not None and conn.get("stream_name") == selected_stream) or (
+            selected_unit is not None
+            and selected_unit in (conn.get("from_unit"), conn.get("to_unit"))
+        ):
+            line = _c(line, _ANSI_REV)
+        out.append(line)
+    for name in info["isolated_units"]:
+        line = f"[{name}] (isolated)"
+        out.append(_c(line, _ANSI_REV) if name == selected_unit else line)
 
-    for conn in info["connections"]:
+    out.extend(("", _c("Streams", _ANSI_BOLD), thin))
+    for number, conn in enumerate(info["connections"], start=1):
         s_name = str(conn.get("stream_name", ""))
-        src = f"{conn.get('from_unit', '')}:{conn.get('from_port', '')}"
-        dst = f"{conn.get('to_unit', '')}:{conn.get('to_port', '')}"
-        flags = "[TEAR ↺]" if conn.get("is_tear") else ""
+        src, dst = _stream_endpoints(conn)
+        flags = " [TEAR ↺]" if conn.get("is_tear") else ""
         if s_name in info["dangling_connections"]:
-            flags = (flags + " [BROKEN]").strip()
+            flags += " [BROKEN]"
 
-        row = f"{s_name:<20} {src:<28} {'->':^4} {dst:<28} {flags}"
+        row = f"#{number} {s_name}  {src} -> {dst}{flags}"
         if conn.get("is_tear"):
             row = _c(row, _ANSI_YELLOW)
         elif s_name in info["dangling_connections"]:
@@ -640,26 +488,40 @@ _MENU_ACTIONS: tuple[tuple[str, str], ...] = (
     ("add_flow", "+ Add Flow"),
     ("toggle_tear", "Toggle Tear"),
     ("delete", "Delete"),
-    ("toggle_map", "Map"),
+    ("toggle_map", "Flow"),
     ("save", "Save"),
     ("quit", "Quit"),
 )
 
 
 def run_topology_tui(
-    flowsheet: Any,
+    flowsheet: Any = None,
     *,
     save_path: str | Path | None = None,
     prefer_textual: bool = True,
+    show_launcher: bool = False,
+    run_dir: str | Path | None = None,
+    require_tty: bool = False,
 ) -> dict[str, Any]:
     """Launch an IME-friendly (Arrow + Enter + Mouse) topology TUI.
 
     Uses Rich + Textual when installed (``prefer_textual=True``), falling back cleanly
     to stdlib ``curses`` or static text when not attached to a TTY.
     """
-    fs_dict = copy.deepcopy(_as_flowsheet_dict(flowsheet))
+    if flowsheet is None:
+        from chemsim.flowsheet.run_store import make_blank_flowsheet
+
+        fs_dict = make_blank_flowsheet()
+    else:
+        fs_dict = copy.deepcopy(_as_flowsheet_dict(flowsheet))
 
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        if require_tty:
+            raise RuntimeError(
+                "Interactive TUI requires a TTY terminal (stdin/stdout are not TTY). "
+                "Use non-interactive alternatives instead: `chemsim simulate --json`, "
+                "`chemsim tui --static --preset <id>`, or `chemsim-tui --export-canvas <path>` / `--bundle-dir <dir>`."
+            )
         term_w = shutil.get_terminal_size((100, 30)).columns
         print(render_topology_text(fs_dict, width=term_w, color=False))
         return fs_dict
@@ -668,7 +530,12 @@ def run_topology_tui(
         try:
             from chemsim.flowsheet.textual_tui import run_textual_topology_tui
 
-            return run_textual_topology_tui(fs_dict, save_path=save_path)
+            return run_textual_topology_tui(
+                fs_dict,
+                save_path=save_path,
+                show_launcher=show_launcher,
+                run_dir=run_dir,
+            )
         except ImportError:
             pass
 
@@ -692,7 +559,7 @@ def run_topology_tui(
         menu_idx = 0
         unit_idx = 0
         conn_idx = 0
-        show_map = True
+        show_map: bool | None = None
         dirty = False
         status_msg = "Use Arrow keys + Enter. Move ↑ to the top menu bar or press Enter on any item."
         status_is_err = False
@@ -892,28 +759,24 @@ def run_topology_tui(
             sel_u_name = str(units[unit_idx]["name"]) if units else None
             sel_s_name = str(conns[conn_idx]["stream_name"]) if conns else None
 
-            if show_map and max_y >= 25:
-                map_h = min(12, max(9, max_y // 3))
-                map_lines = _draw_2d_map(
-                    info,
-                    width=max_x - 2,
-                    height=map_h,
-                    color=False,
-                    selected_unit=sel_u_name if focus == "units" else None,
-                    selected_stream=sel_s_name if focus == "connections" else None,
-                )
-                for ml in map_lines:
-                    _safe_addstr(stdscr, cur_y, 1, ml)
-                    cur_y += 1
+            flow_visible = show_map if show_map is not None else max_y >= 25
+            if flow_visible and max_y >= 18 and conns:
+                preview_rows = min(6 if max_y >= 25 else 3, len(conns))
+                preview_start = max(0, conn_idx - preview_rows + 1)
+                _safe_addstr(stdscr, cur_y, 1, "Flow", curses.A_BOLD | c_cyan)
                 cur_y += 1
+                for i in range(preview_start, preview_start + preview_rows):
+                    attr = curses.A_REVERSE if focus == "connections" and i == conn_idx else 0
+                    _safe_addstr(stdscr, cur_y, 1, _flow_line(conns[i], i + 1), attr)
+                    cur_y += 1
 
             footer_rows = 6
-            list_h = max(3, max_y - cur_y - footer_rows)
+            list_h = max(1, max_y - cur_y - footer_rows - 1)
             left_w = max(26, min(36, max_x // 3))
             right_x = left_w + 2
 
             u_hdr = f" Units ({len(units)}) {'◀' if focus == 'units' else ''}"
-            c_hdr = f" Connections ({len(conns)}) {'◀' if focus == 'connections' else ''}"
+            c_hdr = f" Streams ({len(conns)}) {'◀' if focus == 'connections' else ''}"
             _safe_addstr(
                 stdscr, cur_y, 1, u_hdr, curses.A_BOLD | (c_cyan if focus == "units" else 0)
             )
@@ -942,10 +805,9 @@ def run_topology_tui(
                 if c_start + i < len(conns):
                     cn = conns[c_start + i]
                     sn = str(cn.get("stream_name", ""))
-                    src = f"{cn.get('from_unit')}:{cn.get('from_port')}"
-                    dst = f"{cn.get('to_unit')}:{cn.get('to_port')}"
+                    src, dst = _stream_endpoints(cn)
                     tag = " [TEAR ↺]" if cn.get("is_tear") else ""
-                    line = f"{sn:<16} {src} -> {dst}{tag}"
+                    line = f"#{c_start + i + 1} {sn}{tag}  {src} -> {dst}"
                     attr = curses.A_REVERSE if (focus == "connections" and c_start + i == conn_idx) else 0
                     if cn.get("is_tear"):
                         attr |= c_yellow
@@ -961,7 +823,7 @@ def run_topology_tui(
                     f"Menu Action: {_MENU_ACTIONS[menu_idx][1]}  (Enter=Execute, ↓=Go to list)",
                     curses.A_BOLD | c_cyan,
                 )
-                _safe_addstr(stdscr, det_y + 2, 1, "  ←/→: Choose action   ↓: Select Units / Connections")
+                _safe_addstr(stdscr, det_y + 2, 1, "  ←/→: Choose action   ↓: Select Units / Streams")
             elif focus == "units" and sel_u_name:
                 ins = ", ".join(
                     f"{c['stream_name']}({c['from_unit']}->{c['to_port']})"
@@ -982,21 +844,17 @@ def run_topology_tui(
                 _safe_addstr(stdscr, det_y + 3, 1, f"  OUT: {outs}")
             elif sel_s_name and conns:
                 cn = conns[conn_idx]
-                tear_s = "YES (Tear stream ↺)" if cn.get("is_tear") else "no"
+                src, dst = _stream_endpoints(cn)
+                tear = " [TEAR ↺]" if cn.get("is_tear") else ""
                 _safe_addstr(
                     stdscr,
                     det_y + 1,
                     1,
-                    f"Selected Stream: {sel_s_name}  (Enter=Stream Menu, ↑ at top=Menu Bar)",
+                    f"Stream #{conn_idx + 1} {sel_s_name}{tear}  (Enter=Stream Menu)",
                     curses.A_BOLD | c_yellow,
                 )
-                _safe_addstr(
-                    stdscr,
-                    det_y + 2,
-                    1,
-                    f"  Route: {cn.get('from_unit')}:{cn.get('from_port')}  --->  {cn.get('to_unit')}:{cn.get('to_port')}",
-                )
-                _safe_addstr(stdscr, det_y + 3, 1, f"  Tear : {tear_s}")
+                _safe_addstr(stdscr, det_y + 2, 1, f"  From: {src}")
+                _safe_addstr(stdscr, det_y + 3, 1, f"    To: {dst}")
             else:
                 _safe_addstr(
                     stdscr,
@@ -1098,8 +956,8 @@ def run_topology_tui(
                             if chosen_s:
                                 _do_delete_stream(chosen_s)
                     elif action_id == "toggle_map":
-                        show_map = not show_map
-                        status_msg = f"2D Topology Map {'ON' if show_map else 'OFF'}."
+                        show_map = not flow_visible
+                        status_msg = f"Flow {'ON' if show_map else 'OFF'}."
                     elif action_id == "save":
                         _do_save()
                     elif action_id == "quit":

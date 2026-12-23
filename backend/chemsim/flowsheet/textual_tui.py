@@ -7,13 +7,16 @@ Arrow keys + Enter (or Mouse click) without requiring single-letter shortcuts.
 from __future__ import annotations
 
 import copy
+import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from rich.markup import escape
 from rich.text import Text
 from textual import events, on, work
 from textual.app import App, ComposeResult
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
@@ -29,16 +32,45 @@ from textual.widgets import (
 )
 from textual.widgets.option_list import Option
 
-from chemsim.fitting import get_fitting_samples, import_solvent_pipeline
+from chemsim.fitting import (
+    export_fitting_bundle,
+    get_fitting_samples,
+    import_solvent_pipeline,
+    render_fitting_tui_summary,
+)
+from chemsim.flowsheet.artifacts import export_calculation_bundle
 from chemsim.flowsheet.objectives import run_with_objectives
+from chemsim.flowsheet.run_store import (
+    build_cli_repro_command,
+    generate_run_id,
+    make_blank_flowsheet,
+)
+from chemsim.flowsheet.textual_modals import (
+    EditFeedModal,
+    EditUnitParamsModal,
+    FlowsheetSettingsModal,
+    OpenFileModal,
+    StartLauncherModal,
+    format_unit_type_label,
+    summarize_unit_params,
+)
+from chemsim.interface.operations import (
+    OPERATIONS,
+    OperationValidationError,
+    execute_import_solvent,
+    execute_objectives,
+    parse_and_validate_import_solvent,
+    parse_and_validate_objectives_input,
+)
 from chemsim.units.internals import list_packings, list_trays
 from chemsim.flowsheet.tui import (
     AVAILABLE_UNIT_TYPES,
     _as_flowsheet_dict,
     _default_save_filename,
-    _draw_2d_map,
+    _flow_line,
     _next_unique_stream_name,
     _next_unique_unit_name,
+    _stream_endpoints,
     _unit_ports,
     add_connection_to_flowsheet,
     add_unit_to_flowsheet,
@@ -191,13 +223,13 @@ STAGE_TUTORIALS: dict[str, dict[str, Any]] = {
     "topology_menu": {
         "title": "📖 チュートリアル：トポロジ画面の基本操作（矢印 + Enter のみ）",
         "steps": [
-            "1. ↑/↓ で行移動、←/→ で Units 表 ↔ Connections 表 を切替。",
+            "1. ↑/↓ で行移動、←/→ で Units 表 ↔ Streams 表 を切替。",
             "2. 先頭行で ↑ を押すと上部ツールバーへ移動し、←/→ で全 10 ボタンを選択できます。",
             "3. 任意の機器・ストリーム上で Enter を押すと操作メニュー（接続・ブレンド編集・Tear 切替・削除・保存）が開きます。",
         ],
         "tips": [
             "日本語 IME が ON のままでも英字ショートカット不要で全操作が完結します。",
-            "狭い端末（80×24）では 2D マップが自動退避します。ツールバーの「Map」で手動 ON/OFF 可能です。",
+            "Flow の #番号は Streams 表の番号と対応します。端末が低い場合は Flow が自動で隠れ、ツールバーの「Flow」で再表示できます。",
         ],
     },
 }
@@ -440,19 +472,32 @@ class AddUnitModal(ModalScreen[tuple[str, str] | None]):
         super().__init__()
         self._fs_dict = fs_dict
         self._custom_edited = False
+        self._last_auto_name = _next_unique_unit_name(fs_dict, AVAILABLE_UNIT_TYPES[0])
+
+    def _unit_port_hint(self, unit_type: str) -> str:
+        from chemsim.units import UNIT_CLASSES
+
+        cls = UNIT_CLASSES.get(unit_type)
+        if cls is None:
+            return ""
+        inst = cls(name=unit_type)
+        ins = ", ".join(inst.inlet_ports) or "none (boundary input)"
+        outs = ", ".join(inst.outlet_ports) or "none (boundary sink)"
+        return f"[dim]Inlets: {ins}  |  Outlets: {outs}[/dim]"
 
     def compose(self) -> ComposeResult:
         default_type = AVAILABLE_UNIT_TYPES[0]
-        default_name = _next_unique_unit_name(self._fs_dict, default_type)
+        default_name = self._last_auto_name
         with Vertical(id="add-unit-dialog"):
-            yield Label("Add Unit Operation", classes="modal-title")
+            yield Label("Add Unit Operation (機器の追加)", classes="modal-title")
             yield Label("Unit Type (↑/↓ + Enter):", classes="field-label")
             yield Select(
-                [(ut, ut) for ut in AVAILABLE_UNIT_TYPES],
+                [(format_unit_type_label(ut), ut) for ut in AVAILABLE_UNIT_TYPES],
                 value=default_type,
                 allow_blank=False,
                 id="unit-type-select",
             )
+            yield Static(self._unit_port_hint(default_type), id="unit-type-hint")
             yield Label("Unit Name (Enter to confirm):", classes="field-label")
             yield Input(value=default_name, id="unit-name-input")
             with Horizontal(id="add-unit-buttons"):
@@ -471,11 +516,19 @@ class AddUnitModal(ModalScreen[tuple[str, str] | None]):
         else:
             _modal_arrow_nav(self, event)
 
+    @on(Input.Changed, "#unit-name-input")
+    def _on_name_changed(self, event: Input.Changed) -> None:
+        if event.value != self._last_auto_name:
+            self._custom_edited = True
+
     @on(Select.Changed, "#unit-type-select")
     def _on_type_changed(self, event: Select.Changed) -> None:
-        if event.value and isinstance(event.value, str) and not self._custom_edited:
-            inp = self.query_one("#unit-name-input", Input)
-            inp.value = _next_unique_unit_name(self._fs_dict, event.value)
+        if event.value and isinstance(event.value, str):
+            self.query_one("#unit-type-hint", Static).update(self._unit_port_hint(event.value))
+            if not self._custom_edited:
+                auto_name = _next_unique_unit_name(self._fs_dict, event.value)
+                self._last_auto_name = auto_name
+                self.query_one("#unit-name-input", Input).value = auto_name
 
     @on(Input.Submitted, "#unit-name-input")
     def _on_input_submit(self) -> None:
@@ -572,13 +625,21 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
         )
         return [(f"{p}{' (used)' if p in used else ''}", p) for p in ports]
 
+    def _default_port_value(self, opts: list[tuple[str, str]]) -> Any:
+        if not opts:
+            return Select.BLANK
+        for label, val in opts:
+            if "(used)" not in label:
+                return val
+        return opts[0][1]
+
     def compose(self) -> ComposeResult:
         src_port_opts = self._port_options(self._init_src, is_outlet=True)
         dst_port_opts = self._port_options(self._init_dst, is_outlet=False)
         def_stream = _next_unique_stream_name(self._fs_dict)
 
         with Vertical(id="add-flow-dialog"):
-            yield Label("Connect Flow Stream", classes="modal-title")
+            yield Label("Connect Flow Stream (ストリーム接続)", classes="modal-title")
             yield Label("From Unit:", classes="field-label")
             yield Select(
                 [(f"{n} ({self._units_by_name[n].get('unit_type')})", n) for n in self._src_units],
@@ -589,7 +650,7 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
             yield Label("From Outlet Port:", classes="field-label")
             yield Select(
                 src_port_opts,
-                value=src_port_opts[0][1] if src_port_opts else Select.BLANK,
+                value=self._default_port_value(src_port_opts),
                 allow_blank=False,
                 id="src-port-select",
             )
@@ -603,13 +664,14 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
             yield Label("To Inlet Port:", classes="field-label")
             yield Select(
                 dst_port_opts,
-                value=dst_port_opts[0][1] if dst_port_opts else Select.BLANK,
+                value=self._default_port_value(dst_port_opts),
                 allow_blank=False,
                 id="dst-port-select",
             )
             yield Label("Stream Name (Enter to connect):", classes="field-label")
             yield Input(value=def_stream, id="stream-name-input")
             yield Checkbox("Mark as Tear Stream (↺)", value=False, id="tear-checkbox")
+            yield Static("", id="flow-error")
             with Horizontal(id="add-flow-buttons"):
                 yield Button("Cancel", id="btn-cancel")
                 yield Button("Connect", id="btn-ok", variant="primary")
@@ -633,7 +695,12 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
             port_sel = self.query_one("#src-port-select", Select)
             port_sel.set_options(opts)
             if opts:
-                port_sel.value = opts[0][1]
+                port_sel.value = self._default_port_value(opts)
+            dst_sel = self.query_one("#dst-unit-select", Select)
+            if str(dst_sel.value) == event.value:
+                alt = next((u for u in self._dst_units if u != event.value), None)
+                if alt is not None:
+                    dst_sel.value = alt
 
     @on(Select.Changed, "#dst-unit-select")
     def _on_dst_changed(self, event: Select.Changed) -> None:
@@ -642,7 +709,7 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
             port_sel = self.query_one("#dst-port-select", Select)
             port_sel.set_options(opts)
             if opts:
-                port_sel.value = opts[0][1]
+                port_sel.value = self._default_port_value(opts)
 
     @on(Input.Submitted, "#stream-name-input")
     def _on_input_submit(self) -> None:
@@ -661,19 +728,28 @@ class AddFlowModal(ModalScreen[dict[str, Any] | None]):
         self.app.push_screen(StageTutorialModal("add_flow"))
 
     def _submit(self) -> None:
+        err = self.query_one("#flow-error", Static)
+        err.update("")
         src_u = str(self.query_one("#src-unit-select", Select).value)
         src_p = str(self.query_one("#src-port-select", Select).value)
         dst_u = str(self.query_one("#dst-unit-select", Select).value)
         dst_p = str(self.query_one("#dst-port-select", Select).value)
-        s_name = self.query_one("#stream-name-input", Input).value.strip()
+        s_name = self.query_one("#stream-name-input", Input).value.strip() or _next_unique_stream_name(self._fs_dict)
         is_tear = bool(self.query_one("#tear-checkbox", Checkbox).value)
+        if src_u == dst_u:
+            err.update(f"[red]Cannot connect unit '{src_u}' to itself. Choose a different To Unit.[/red]")
+            return
+        existing_streams = {str(c.get("stream_name", "")) for c in self._fs_dict.get("connections", [])}
+        if s_name in existing_streams:
+            err.update(f"[red]Stream '{s_name}' already exists. Choose a unique stream name.[/red]")
+            return
         self.dismiss(
             {
                 "from_unit": src_u,
                 "from_port": src_p,
                 "to_unit": dst_u,
                 "to_port": dst_p,
-                "stream_name": s_name or _next_unique_stream_name(self._fs_dict),
+                "stream_name": s_name,
                 "is_tear": is_tear,
             }
         )
@@ -950,6 +1026,10 @@ class EditColumnModal(ModalScreen[dict[str, Any] | None]):
         diameter_m = float(internals.get("diameter_m", 1.2))
         height_m = float(internals.get("height_m", 8.0))
         foaming_factor = float(internals.get("foaming_factor", 1.0))
+        p_top_bar = float(self._params.get("P_top", 101000.0 if self._unit_type != "Stripper" else 180000.0)) * 1.0e-5
+        p_bot_bar = float(self._params.get("P_bot", 105000.0 if self._unit_type != "Stripper" else 190000.0)) * 1.0e-5
+        has_reb = bool(self._params.get("has_reboiler", self._unit_type == "Stripper"))
+        q_reb_mw = float(self._params.get("reboiler_duty", 1.85e6)) * 1.0e-6
 
         with Vertical(id="col-dialog"):
             yield Static(
@@ -968,6 +1048,12 @@ class EditColumnModal(ModalScreen[dict[str, Any] | None]):
             )
             yield Label("Number of Stages (段数):")
             yield Input(value=str(n_stages), id="col-n-stages")
+            yield Label("Top Pressure P_top [bar] / Bottom Pressure P_bot [bar]:", markup=False)
+            yield Input(value=f"{p_top_bar:.3f}", id="col-p-top")
+            yield Input(value=f"{p_bot_bar:.3f}", id="col-p-bot")
+            if has_reb:
+                yield Label("Reboiler Duty [MW] (リボイラ熱負荷):", markup=False)
+                yield Input(value=f"{q_reb_mw:.3f}", id="col-q-reb")
             yield Label("Internals Type (充填塔 packing / 棚段塔 tray):")
             yield Select(
                 [("Packing (充填塔)", "packing"), ("Tray (棚段塔)", "tray")],
@@ -1018,6 +1104,16 @@ class EditColumnModal(ModalScreen[dict[str, Any] | None]):
             n_stages = int(self.query_one("#col-n-stages", Input).value.strip())
             if n_stages < 2:
                 raise ValueError("n_stages must be >= 2.")
+            p_top_bar = float(self.query_one("#col-p-top", Input).value.strip())
+            p_bot_bar = float(self.query_one("#col-p-bot", Input).value.strip())
+            if p_top_bar <= 0.0 or p_bot_bar <= 0.0:
+                raise ValueError("Column pressures must be > 0 bar.")
+            q_reb_w: float | None = None
+            if self.query("#col-q-reb"):
+                q_reb_mw = float(self.query_one("#col-q-reb", Input).value.strip())
+                if q_reb_mw < 0.0:
+                    raise ValueError("Reboiler duty must be >= 0 MW.")
+                q_reb_w = q_reb_mw * 1.0e6
             diameter_m = float(self.query_one("#col-diameter", Input).value.strip())
             if diameter_m <= 0.0:
                 raise ValueError("diameter_m must be > 0 m.")
@@ -1038,6 +1134,8 @@ class EditColumnModal(ModalScreen[dict[str, Any] | None]):
         out: dict[str, Any] = {
             "stage_model": stage_model,
             "n_stages": n_stages,
+            "P_top": p_top_bar * 1.0e5,
+            "P_bot": p_bot_bar * 1.0e5,
             "internals": {
                 "type": int_type,
                 "spec_id": spec_id,
@@ -1046,6 +1144,8 @@ class EditColumnModal(ModalScreen[dict[str, Any] | None]):
                 "foaming_factor": foaming_factor,
             },
         }
+        if q_reb_w is not None:
+            out["reboiler_duty"] = q_reb_w
         self.dismiss(out)
 
 
@@ -1182,11 +1282,18 @@ class ObjectivesModal(ModalScreen[dict[str, Any] | None]):
             )
             hold_cb.value = False
 
+    def _has_stripper(self) -> bool:
+        return any(
+            u.get("unit_type") == "Stripper"
+            for u in self._fs_dict.get("units", [])
+        )
+
     def compose(self) -> ComposeResult:
         import os
 
         default_workers = min(4, max(1, os.cpu_count() or 1))
         is_abs = self._has_absorption_columns()
+        has_stripper = self._has_stripper()
         ds_u, ds_p = self._default_generic_var()
         opt_u, opt_p = ("LeanRichHX", "dT_min") if is_abs else (ds_u, ds_p)
         with Vertical(id="obj-dialog"):
@@ -1207,7 +1314,7 @@ class ObjectivesModal(ModalScreen[dict[str, Any] | None]):
             yield Label("Target CO2 Capture Rate [%] (blank to skip for generic flowsheets):", classes="field-label")
             yield Input(value="90.0" if is_abs else "", placeholder="blank to skip", id="obj-cap-input")
             yield Label("Max Specific Heat Duty / SRD [GJ/tCO2] (blank to skip):", classes="field-label")
-            yield Input(value="3.8" if is_abs else "", placeholder="blank to skip", id="obj-srd-input")
+            yield Input(value="3.8" if has_stripper else "", placeholder="blank to skip", id="obj-srd-input")
             yield Label("Optional Custom KPI Formula (name=expr, e.g. cooling_MW=abs(unit.LeanCooler.duty_kW)/1000):", classes="field-label")
             yield Input(value="", placeholder="name=expr (optional)", id="obj-custom-input")
             with Vertical(id="ds-config-box"):
@@ -1310,188 +1417,36 @@ class ObjectivesModal(ModalScreen[dict[str, Any] | None]):
         err_lbl = self.query_one("#obj-error", Static)
         err_lbl.update("")
         mode = str(self.query_one("#obj-mode-select", Select).value)
-        cap_raw = self.query_one("#obj-cap-input", Input).value.strip()
-        srd_raw = self.query_one("#obj-srd-input", Input).value.strip()
-        custom_raw = self.query_one("#obj-custom-input", Input).value.strip()
-
         try:
-            targets: list[dict[str, Any]] = []
-            cap_val = float(cap_raw) if cap_raw else 90.0
-            if cap_raw:
-                targets.append(
-                    {
-                        "label": f"CO2 Capture >= {cap_val:.1f}%",
-                        "metric": "co2_capture_rate_pct",
-                        "op": ">=",
-                        "value": cap_val,
-                    }
-                )
-            if srd_raw:
-                srd_val = float(srd_raw)
-                targets.append(
-                    {
-                        "label": f"Specific Heat Duty <= {srd_val:.2f} GJ/tCO2",
-                        "metric": "specific_reboiler_duty_GJ_per_tCO2",
-                        "op": "<=",
-                        "value": srd_val,
-                    }
-                )
-        except ValueError as exc:
-            err_lbl.update(f"[red]Invalid numeric target: {exc}[/red]")
-            return
-
-        custom_metrics: dict[str, str] = {}
-        if custom_raw and "=" in custom_raw:
-            cname, cexpr = custom_raw.split("=", 1)
-            if cname.strip() and cexpr.strip():
-                custom_metrics[cname.strip()] = cexpr.strip()
-
-        spec: dict[str, Any] = {
-            "mode": mode,
-            "targets": targets,
-            "custom_metrics": custom_metrics,
-        }
-        if mode == "design_spec":
-            try:
-                raw_ds_var = self.query_one("#obj-ds-var-input", Input).value.strip()
-                if ":" not in raw_ds_var:
-                    raise ValueError("Design Spec variable must be 'Unit:param' or 'FeedStream:T_C'.")
-                ds_u, ds_p = raw_ds_var.split(":", 1)
-                ds_metric = self.query_one("#obj-ds-metric-input", Input).value.strip() or "co2_capture_rate_pct"
-                raw_ds_t = self.query_one("#obj-ds-target-input", Input).value.strip()
-                ds_target = float(raw_ds_t) if raw_ds_t else cap_val
-            except ValueError as exc:
-                err_lbl.update(f"[red]Invalid Design Spec config: {exc}[/red]")
-                return
-            spec["design_spec"] = {
-                "unit_name": ds_u.strip(),
-                "param_path": ds_p.strip(),
-                "min_value": None,
-                "max_value": None,
-                "target_metric": ds_metric,
-                "target_value": ds_target,
-                "target_tol": 0.1,
-                "max_evals": 20,
-            }
-        elif mode == "optimize":
-            try:
-                raw_opt_var = self.query_one("#obj-opt-var-input", Input).value.strip()
-                if ":" not in raw_opt_var:
-                    raise ValueError("Optimize variable must be 'Unit:param' or 'FeedStream:T_C'.")
-                opt_u, opt_p = raw_opt_var.split(":", 1)
-                raw_opt_obj = self.query_one("#obj-opt-obj-input", Input).value.strip()
-                if ":" in raw_opt_obj:
-                    opt_metric, opt_sense = raw_opt_obj.rsplit(":", 1)
-                    opt_sense = opt_sense.strip().lower()
-                else:
-                    opt_metric, opt_sense = (raw_opt_obj or "specific_reboiler_duty_GJ_per_tCO2"), "min"
-                if opt_sense not in ("min", "max"):
-                    raise ValueError(f"Objective sense must be 'min' or 'max', got '{opt_sense}'.")
-            except ValueError as exc:
-                err_lbl.update(f"[red]Invalid Optimize config: {exc}[/red]")
-                return
-            spec["optimize"] = {
-                "unit_name": opt_u.strip(),
-                "param_path": opt_p.strip(),
-                "min_value": None,
-                "max_value": None,
-                "objective_metric": opt_metric.strip(),
-                "objective_sense": opt_sense,
-                "max_evals": 12,
-            }
-        elif mode in ("bayes_opt", "parego"):
-            try:
-                raw_vars = self.query_one("#obj-bo-vars-input", Input).value.strip()
-                bo_vars: list[dict[str, Any]] = []
-                for chunk in [c.strip() for c in raw_vars.split(",") if c.strip()]:
-                    parts = chunk.split(":")
-                    if len(parts) < 4:
-                        raise ValueError(f"Variable must be 'Unit:param:min:max', got '{chunk}'.")
-                    bo_vars.append(
-                        {
-                            "unit_name": parts[0].strip(),
-                            "param_path": parts[1].strip(),
-                            "min_value": float(parts[2]),
-                            "max_value": float(parts[3]),
-                        }
-                    )
-                if not bo_vars:
-                    raise ValueError("Specify at least one decision variable.")
-
-                raw_objs = self.query_one("#obj-bo-obj-input", Input).value.strip()
-                parsed_objs: list[dict[str, str]] = []
-                for chunk in [c.strip() for c in raw_objs.split(",") if c.strip()]:
-                    if ":" in chunk:
-                        m_name, s_val = chunk.rsplit(":", 1)
-                        sense_s = s_val.strip().lower()
-                    else:
-                        m_name, sense_s = chunk, "min"
-                    if sense_s not in ("min", "max"):
-                        raise ValueError(f"Objective sense must be 'min' or 'max', got '{sense_s}'.")
-                    parsed_objs.append({"metric": m_name.strip(), "sense": sense_s, "label": m_name.strip()})
-
-                if mode == "parego" and len(parsed_objs) < 2:
-                    raise ValueError("ParEGO requires at least 2 comma-separated objectives.")
-                if not parsed_objs:
-                    parsed_objs = [{"metric": "specific_reboiler_duty_GJ_per_tCO2", "sense": "min", "label": "SRD"}]
-
-                raw_cons = self.query_one("#obj-bo-con-input", Input).value.strip()
-                extra_cons: list[Any] = [c.strip() for c in raw_cons.split(",") if c.strip()]
-                hold_cap = bool(self.query_one("#obj-bo-hold-cap", Checkbox).value)
-                bo_iter = max(0, int(self.query_one("#obj-bo-iter-input", Input).value.strip() or "8"))
-                bo_workers = max(1, int(self.query_one("#obj-bo-workers-input", Input).value.strip() or "1"))
-            except ValueError as exc:
-                err_lbl.update(f"[red]Invalid BO config: {exc}[/red]")
-                return
-
-            units_by_name = {
-                str(u.get("name")): u for u in self._fs_dict.get("units", [])
-            }
-            ds_cfg = (
-                {
-                    "unit_name": "Stripper",
-                    "param_path": "reboiler_duty",
-                    "min_value": None,
-                    "max_value": None,
-                    "target_metric": "co2_capture_rate_pct",
-                    "target_value": cap_val,
-                    "target_tol": 0.15,
-                    "max_evals": 14,
-                }
-                if (hold_cap and "Stripper" in units_by_name)
-                else None
+            spec = parse_and_validate_objectives_input(
+                self._fs_dict,
+                mode=mode,
+                target_capture=self.query_one("#obj-cap-input", Input).value.strip(),
+                max_srd=self.query_one("#obj-srd-input", Input).value.strip(),
+                custom_metrics_raw=self.query_one("#obj-custom-input", Input).value.strip(),
+                ds_var=self.query_one("#obj-ds-var-input", Input).value.strip(),
+                ds_metric=self.query_one("#obj-ds-metric-input", Input).value.strip(),
+                ds_target=self.query_one("#obj-ds-target-input", Input).value.strip(),
+                opt_var=self.query_one("#obj-opt-var-input", Input).value.strip(),
+                opt_objective=self.query_one("#obj-opt-obj-input", Input).value.strip(),
+                bo_vars=self.query_one("#obj-bo-vars-input", Input).value.strip(),
+                bo_objectives=self.query_one("#obj-bo-obj-input", Input).value.strip(),
+                bo_constraints=self.query_one("#obj-bo-con-input", Input).value.strip(),
+                bo_hold_capture=bool(self.query_one("#obj-bo-hold-cap", Checkbox).value),
+                bo_iter=self.query_one("#obj-bo-iter-input", Input).value.strip() or "8",
+                bo_workers=self.query_one("#obj-bo-workers-input", Input).value.strip() or "1",
             )
-
-            # Build constraints: include extra constraints + user targets (skip capture >= when held by inner DS)
-            all_cons: list[Any] = list(extra_cons)
-            for t in targets:
-                if ds_cfg is not None and t.get("metric") == "co2_capture_rate_pct":
-                    continue
-                if mode == "parego" and any(o["metric"] == t.get("metric") for o in parsed_objs):
-                    continue
-                all_cons.append(t)
-
-            if mode == "bayes_opt":
-                spec["bayes_opt"] = {
-                    "variables": bo_vars,
-                    "objective_metric": parsed_objs[0]["metric"],
-                    "objective_sense": parsed_objs[0]["sense"],
-                    "constraints": all_cons,
-                    "design_spec": ds_cfg,
-                    "n_init": max(4, 2 * len(bo_vars)),
-                    "n_iter": bo_iter,
-                    "n_workers": bo_workers,
-                }
-            else:
-                spec["parego"] = {
-                    "variables": bo_vars,
-                    "objectives": parsed_objs,
-                    "constraints": all_cons,
-                    "design_spec": ds_cfg,
-                    "n_init": max(6, 2 * len(bo_vars) + 2),
-                    "n_iter": bo_iter,
-                    "n_workers": bo_workers,
-                }
+        except OperationValidationError as exc:
+            err_lbl.update(f"[red]{escape(exc.message)}[/red]")
+            if exc.field_id:
+                op_spec = OPERATIONS["objectives"]
+                match = next((f for f in op_spec.fields if f.field_id == exc.field_id and f.tui_widget_id), None)
+                if match and match.tui_widget_id:
+                    try:
+                        self.query_one(f"#{match.tui_widget_id}").focus()
+                    except Exception:
+                        pass
+            return
         self.dismiss(spec)
 
 
@@ -1675,11 +1630,16 @@ class ObjectivesResultModal(ModalScreen[bool]):
         cap = kpis.get("co2_capture_rate_pct")
         srd = kpis.get("specific_reboiler_duty_GJ_per_tCO2")
         qreb = kpis.get("reboiler_duty_MW")
-        lines.append(
-            f"  CO2 Capture : {f'{cap:.2f} %' if cap is not None else 'N/A'}"
-            f"   |   Specific Heat Duty : {f'{srd:.3f} GJ/tCO2' if srd is not None else 'N/A'}"
-            f"   |   Q_reb : {f'{qreb:.3f} MW' if qreb is not None else 'N/A'}"
-        )
+        if cap is not None or srd is not None or (qreb is not None and abs(float(qreb)) > 1e-9):
+            lines.append(
+                f"  CO2 Capture : {f'{cap:.2f} %' if cap is not None else 'N/A'}"
+                f"   |   Specific Heat Duty : {f'{srd:.3f} GJ/tCO2' if srd is not None else 'N/A'}"
+                f"   |   Q_reb : {f'{qreb:.3f} MW' if qreb is not None else 'N/A'}"
+            )
+
+        if res.get("run_id"):
+            rid = str(res["run_id"])
+            lines.append(f"[bold]Run ID:[/bold] {rid}   |   [dim]CLI: {build_cli_repro_command('run-status', run_id=rid)}[/dim]")
 
         # Material & Energy Balance closure summary
         sim_payload = res.get("simulation", {}) or {}
@@ -1715,8 +1675,48 @@ class ObjectivesResultModal(ModalScreen[bool]):
                     f"(Q_net={q_mw:+.3f} MW, W_net={w_kw:+.1f} kW, res={res_kw:+.2f} kW)"
                 )
 
-        # Column hydraulics & danger zones (rate-based columns)
+        # Universal Stream & Unit Duty Summary (vital for non-absorption / built-from-scratch flowsheets!)
+        streams_map = sim_payload.get("streams") or {}
+        if streams_map:
+            lines.append("")
+            lines.append("[bold]Streams Summary (ストリーム結果):[/bold]")
+            lines.append("  Stream               T \\[°C]    P \\[bar]   Flow \\[mol/s]   VF")
+            for sname, sdata in list(streams_map.items())[:10]:
+                if not isinstance(sdata, dict):
+                    continue
+                t_c = sdata.get("T_C")
+                p_b = sdata.get("P_bar")
+                fl = sdata.get("total_molar_flow", sdata.get("total_mol_s"))
+                vf = sdata.get("vapor_fraction")
+                t_s = f"{float(t_c):7.1f}" if t_c is not None else "    N/A"
+                p_s = f"{float(p_b):8.2f}" if p_b is not None else "     N/A"
+                f_s = f"{float(fl):11.2f}" if fl is not None else "        N/A"
+                v_s = f"{float(vf):5.2f}" if vf is not None else "  N/A"
+                lines.append(f"  {str(sname)[:18]:18s} {t_s}   {p_s}   {f_s}  {v_s}")
+            if len(streams_map) > 10:
+                lines.append(f"  [dim]... +{len(streams_map) - 10} more streams (use Export Bundle for full streams.csv)[/dim]")
+
         unit_results = sim_payload.get("unit_results", {}) or {}
+        duty_rows: list[str] = []
+        for u_name, u_res in unit_results.items():
+            if not isinstance(u_res, dict):
+                continue
+            q_kw = u_res.get("duty_kW")
+            if q_kw is None and u_res.get("duty_W") is not None:
+                q_kw = float(u_res["duty_W"]) * 1.0e-3
+            if q_kw is None and u_res.get("Q_reb_W") is not None:
+                q_kw = float(u_res["Q_reb_W"]) * 1.0e-3
+            w_kw = u_res.get("work_kW")
+            if w_kw is None and u_res.get("work_W") is not None:
+                w_kw = float(u_res["work_W"]) * 1.0e-3
+            if (q_kw is not None and abs(float(q_kw)) > 1e-6) or (w_kw is not None and abs(float(w_kw)) > 1e-6):
+                q_txt = f"Q={float(q_kw):+.1f} kW" if q_kw is not None else ""
+                w_txt = f"W={float(w_kw):+.1f} kW" if w_kw is not None else ""
+                duty_rows.append(f"  - {u_name}: {' | '.join(x for x in (q_txt, w_txt) if x)}")
+        if duty_rows:
+            lines.append("")
+            lines.append("[bold]Unit Duties & Work (機器熱負荷・動力):[/bold]")
+            lines.extend(duty_rows[:8])
         hyd_entries = [
             (u_name, u_res["hydraulics"])
             for u_name, u_res in unit_results.items()
@@ -1812,6 +1812,7 @@ class ObjectivesResultModal(ModalScreen[bool]):
                     btn_lbl = "Apply Selected Solution" if (res.get("mode") == "parego" and pareto_front) else "Apply Solved Params"
                     yield Button(btn_lbl, id="btn-apply", variant="success")
                 yield Button("Export Report", id="btn-export-report", variant="default")
+                yield Button("Export Bundle", id="btn-export-bundle", variant="default")
                 yield Button("Close", id="btn-close", variant="primary")
                 yield Button("Tutorial", id="btn-tutorial")
 
@@ -1880,6 +1881,40 @@ class ObjectivesResultModal(ModalScreen[bool]):
                 )
 
         self.app.push_screen(SaveModal(default_path), callback=_on_save_path)
+
+    @on(Button.Pressed, "#btn-export-bundle")
+    def _on_export_bundle(self) -> None:
+        fs = self._result.get("optimal_flowsheet") or self._fs_dict or {}
+        sim_payload = self._result.get("simulation") or {}
+        if not sim_payload:
+            self.query_one("#res-export-status", Static).update(
+                "[yellow]No simulation payload available to export bundle.[/yellow]"
+            )
+            return
+        raw_name = str(fs.get("name") or "flowsheet").strip() or "flowsheet"
+        safe_name = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in raw_name).strip("_") or "flowsheet"
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        default_dir = str(Path("outputs") / f"bundle_{safe_name}_{ts}")
+
+        def _on_dir_path(path_str: str | None) -> None:
+            if not path_str:
+                return
+            try:
+                info = export_calculation_bundle(
+                    fs,
+                    sim_payload,
+                    path_str,
+                    run_id=self._result.get("run_id"),
+                )
+                self.query_one("#res-export-status", Static).update(
+                    f"[bold green]Bundle ({len(info['files'])} files) saved to {info['output_dir']}[/bold green]"
+                )
+            except Exception as exc:
+                self.query_one("#res-export-status", Static).update(
+                    f"[bold red]Bundle export failed: {exc}[/bold red]"
+                )
+
+        self.app.push_screen(SaveModal(default_dir), callback=_on_dir_path)
 
     @on(Button.Pressed, "#btn-tutorial")
     def _on_tutorial(self) -> None:
@@ -2005,16 +2040,18 @@ class FittingModal(ModalScreen[dict[str, Any] | None]):
         padding: 0 1;
         border: round $primary-background-lighten-2;
         height: auto;
-        max-height: 12;
+        max-height: 18;
         overflow-y: auto;
     }
     #fit-buttons {
         margin-top: 1;
         height: auto;
         align-horizontal: right;
+        overflow-x: auto;
     }
     #fit-buttons Button {
         margin-left: 1;
+        min-width: 0;
     }
     """
 
@@ -2025,6 +2062,7 @@ class FittingModal(ModalScreen[dict[str, Any] | None]):
             k: v for k, v in all_samples.items() if v.get("kind") == "vle" and v.get("csv_text")
         }
         self._last_result: dict[str, Any] | None = None
+        self._last_vle_csv = ""
 
     def compose(self) -> ComposeResult:
         opts: list[tuple[str, str]] = [
@@ -2067,10 +2105,16 @@ class FittingModal(ModalScreen[dict[str, Any] | None]):
                 value=True,
                 id="fit-register",
             )
-            yield Static("Select a dataset and press [Run Fit] to fit VLE parameters.", id="fit-result")
+            yield Checkbox(
+                "Overwrite existing custom ID (既存カスタムIDを上書き)",
+                value=False,
+                id="fit-overwrite",
+            )
+            yield Static(r"Select a dataset and press \[Run Fit] to fit VLE parameters.", id="fit-result")
             with Horizontal(id="fit-buttons"):
                 yield Button("Cancel", id="btn-fit-cancel")
                 yield Button("Run Fit", id="btn-fit-run", variant="warning")
+                yield Button("Export Report", id="btn-fit-export", disabled=True)
                 yield Button("Apply to Flowsheet", id="btn-fit-apply", variant="success", disabled=True)
 
     def on_mount(self) -> None:
@@ -2104,6 +2148,30 @@ class FittingModal(ModalScreen[dict[str, Any] | None]):
     def _on_apply(self) -> None:
         self.dismiss(self._last_result)
 
+    @on(Button.Pressed, "#btn-fit-export")
+    def _on_export_report(self) -> None:
+        out = self._last_result
+        if out is None:
+            return
+        system_id = re.sub(r"[^a-zA-Z0-9_-]", "_", out["system_id"])
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        base = Path("outputs") / f"fitting_{system_id}_{timestamp}"
+        output_dir = base
+        count = 1
+        while output_dir.exists():
+            output_dir = base.with_name(f"{base.name}_{count}")
+            count += 1
+        result = self.query_one("#fit-result", Static)
+        try:
+            bundle = export_fitting_bundle(out, output_dir, raw_csv_map={"vle": self._last_vle_csv})
+        except (OSError, ValueError) as exc:
+            result.update(f"[bold red]Export failed: {escape(str(exc))}[/bold red]")
+            return
+        result.update(
+            f"[bold green]Saved {len(bundle['files'])} files[/bold green] "
+            f"to {escape(bundle['output_dir'])}\n{render_fitting_tui_summary(out)}"
+        )
+
     @on(Button.Pressed, "#btn-fit-run")
     def _on_run_fit(self) -> None:
         sample_key = str(self.query_one("#fit-sample-select", Select).value)
@@ -2113,62 +2181,71 @@ class FittingModal(ModalScreen[dict[str, Any] | None]):
         mw_str = self.query_one("#fit-mw", Input).value.strip()
         forms_carb = bool(self.query_one("#fit-carbamate", Checkbox).value)
         do_register = bool(self.query_one("#fit-register", Checkbox).value)
+        do_overwrite = bool(self.query_one("#fit-overwrite", Checkbox).value)
         res_box = self.query_one("#fit-result", Static)
 
-        try:
-            mw_val = float(mw_str)
-        except ValueError:
-            res_box.update("[bold red]Invalid molecular weight (must be numeric).[/bold red]")
-            return
+        self._last_result = None
+        self.query_one("#btn-fit-export", Button).disabled = True
+        self.query_one("#btn-fit-apply", Button).disabled = True
 
-        vle_csv_text = ""
+        sample_csv_text: str | None = None
         source_note = ""
         if csv_path_str:
-            p = Path(csv_path_str)
-            if not p.is_file():
-                res_box.update(f"[bold red]CSV file not found: {p}[/bold red]")
-                return
-            vle_csv_text = p.read_text(encoding="utf-8")
-            source_note = f"local file: {p.name}"
+            source_note = f"local file: {Path(csv_path_str).name}"
         elif sample_key in self._vle_samples:
             s = self._vle_samples[sample_key]
-            vle_csv_text = str(s.get("csv_text", ""))
+            sample_csv_text = str(s.get("csv_text", ""))
             source_note = str(s.get("source") or sample_key)
-        else:
-            res_box.update("[bold red]Specify a CSV file path or select a built-in sample.[/bold red]")
-            return
-
-        spec = {
-            "amine_name": amine_name,
-            "system_id": sys_id or f"{amine_name}_FIT",
-            "mw_g_mol": mw_val,
-            "forms_carbamate": forms_carb,
-            "default_wt_frac": float(self._vle_samples.get(sample_key, {}).get("default_wt_frac", 0.30)),
-            "source": source_note,
-        }
 
         try:
-            out = import_solvent_pipeline(spec, vle_csv=vle_csv_text, dry_run=not do_register)
+            spec, vle_csv_text = parse_and_validate_import_solvent(
+                amine_name=amine_name,
+                system_id=sys_id,
+                mw_g_mol=mw_str,
+                forms_carbamate=forms_carb,
+                default_wt_frac=float(self._vle_samples.get(sample_key, {}).get("default_wt_frac", 0.30)),
+                source=source_note,
+                vle_csv_text=sample_csv_text,
+                vle_csv_path=csv_path_str or None,
+                register=do_register,
+                overwrite=do_overwrite,
+            )
+            out = execute_import_solvent(
+                spec,
+                vle_csv=vle_csv_text,
+                dry_run=not do_register,
+                overwrite=do_overwrite,
+                interface="tui",
+                record_run=True,
+                run_dir=getattr(self.app, "run_dir", None),
+            )
             self._last_result = out
-            vle_rep = (out.get("fit_reports") or {}).get("vle_kent_eisenberg", {})
-            n_pts = vle_rep.get("n_points", "N/A")
-            mae = vle_rep.get("mae_log10_P")
-            rmse = vle_rep.get("rmse_log10_P")
+            self._last_vle_csv = vle_csv_text or ""
             lines = [
-                f"[bold green]Fit Completed:[/bold green] system_id=[bold]{out['system_id']}[/bold] "
+                f"[bold green]Fit Completed:[/bold green] system_id=[bold]{escape(out['system_id'])}[/bold] "
                 f"(registered={'YES' if out['registered'] else 'NO (dry-run)'})",
-                f"  VLE points: {n_pts}  |  MAE(log10 P): {f'{mae:.4f}' if mae is not None else 'N/A'}"
-                f"  |  RMSE(log10 P): {f'{rmse:.4f}' if rmse is not None else 'N/A'}",
+                render_fitting_tui_summary(out),
             ]
             if out.get("warnings"):
-                lines.append("[yellow]Warnings:[/yellow] " + "; ".join(out["warnings"][:2]))
+                lines.append("[yellow]Warnings:[/yellow] " + escape("; ".join(out["warnings"][:2])))
             res_box.update("\n".join(lines))
+            self.query_one("#btn-fit-export", Button).disabled = False
             apply_btn = self.query_one("#btn-fit-apply", Button)
             apply_btn.disabled = not bool(out.get("registered"))
             if not apply_btn.disabled:
                 apply_btn.focus()
+        except OperationValidationError as exc:
+            res_box.update(f"[bold red]{escape(exc.message)}[/bold red]")
+            if exc.field_id:
+                op_spec = OPERATIONS["import_solvent"]
+                match = next((f for f in op_spec.fields if f.field_id == exc.field_id and f.tui_widget_id), None)
+                if match and match.tui_widget_id:
+                    try:
+                        self.query_one(f"#{match.tui_widget_id}").focus()
+                    except Exception:
+                        pass
         except Exception as exc:
-            res_box.update(f"[bold red]Fitting failed: {exc}[/bold red]")
+            res_box.update(f"[bold red]Fitting failed: {escape(str(exc))}[/bold red]")
 
 
 class WorkflowGuideModal(ModalScreen[None]):
@@ -2339,10 +2416,15 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         height: 14;
         padding: 0 1;
         border-bottom: solid $panel;
-        overflow-x: auto;
     }
     #map-panel.compact {
         height: 8;
+    }
+    #map-panel.short {
+        height: 4;
+    }
+    #flow-lines {
+        height: auto;
     }
     #map-panel.hidden {
         display: none;
@@ -2373,7 +2455,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         height: 1fr;
     }
     #detail-bar {
-        height: 3;
+        height: 4;
         padding: 0 1;
         border-top: solid $panel;
         background: $panel;
@@ -2404,23 +2486,33 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         "btn-delete",
         "btn-toggle-map",
         "btn-save",
+        "btn-project",
         "btn-quit",
     )
 
     def __init__(
         self,
-        flowsheet: Any,
+        flowsheet: Any = None,
         *,
         save_path: str | Path | None = None,
+        show_launcher: bool = False,
+        run_dir: str | Path | None = None,
     ) -> None:
         super().__init__()
-        self.fs_dict: dict[str, Any] = copy.deepcopy(_as_flowsheet_dict(flowsheet))
+        if flowsheet is None:
+            self.fs_dict = make_blank_flowsheet()
+        else:
+            self.fs_dict = copy.deepcopy(_as_flowsheet_dict(flowsheet))
         self.save_path: str = str(save_path) if save_path else _default_save_filename(self.fs_dict)
+        self._explicit_save_path: bool = save_path is not None
+        self.show_launcher: bool = bool(show_launcher)
+        self.run_dir: str | Path | None = run_dir
         self.dirty: bool = False
         self.show_map: bool = True
         self._user_toggled_map: bool = False
         self._selected_unit: str | None = None
         self._selected_stream: str | None = None
+        self._last_run_id: str | None = None
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
@@ -2433,16 +2525,18 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
             yield Button("Fit/物性", id="btn-fit")
             yield Button("Tear", id="btn-toggle-tear")
             yield Button("Delete", id="btn-delete", variant="error")
-            yield Button("Map", id="btn-toggle-map")
+            yield Button("Flow", id="btn-toggle-map")
             yield Button("Save", id="btn-save", variant="success")
+            yield Button("開始/切替", id="btn-project")
             yield Button("Quit", id="btn-quit")
-        yield Static("", id="map-panel")
+        with VerticalScroll(id="map-panel"):
+            yield Static("", id="flow-lines")
         with Horizontal(id="tables-row"):
             with Vertical(id="units-pane"):
                 yield Label("▶ Units (Enter=Menu)", classes="pane-title active-pane", id="units-title")
                 yield DataTable(id="units-table", cursor_type="row")
             with Vertical(id="conns-pane"):
-                yield Label("  Connections (Enter=Menu)", classes="pane-title", id="conns-title")
+                yield Label("  Streams (Enter=Menu)", classes="pane-title", id="conns-title")
                 yield DataTable(id="conns-table", cursor_type="row")
         yield Static("", id="detail-bar")
         yield Static(
@@ -2452,17 +2546,17 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         yield Footer()
 
     def on_resize(self, event: events.Resize) -> None:
-        self._apply_responsive_layout()
-        self._refresh_map_and_detail()
+        self._apply_responsive_layout(event.size.height)
 
-    def _apply_responsive_layout(self) -> None:
-        h = self.size.height or 30
+    def _apply_responsive_layout(self, height: int | None = None) -> None:
+        h = height if height is not None else self.size.height
         if not self._user_toggled_map:
-            # Automatically hide map on very short terminals (<26 rows) so tables remain usable
+            # Keep room for the editing tables on short terminals.
             self.show_map = h >= 26
-        map_widget = self.query_one("#map-panel", Static)
-        map_widget.set_class(not self.show_map, "hidden")
-        map_widget.set_class(self.show_map and h < 34, "compact")
+        flow_panel = self.query_one("#map-panel", VerticalScroll)
+        flow_panel.set_class(not self.show_map, "hidden")
+        flow_panel.set_class(26 <= h < 34, "compact")
+        flow_panel.set_class(h < 26, "short")
 
     def _update_pane_focus_labels(self) -> None:
         focused = self.focused
@@ -2471,7 +2565,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         is_u = isinstance(focused, DataTable) and focused.id == "units-table"
         is_c = isinstance(focused, DataTable) and focused.id == "conns-table"
         u_title.update(f"{'▶' if is_u else ' '} Units (Enter=Menu)")
-        c_title.update(f"{'▶' if is_c else ' '} Connections (Enter=Menu)")
+        c_title.update(f"{'▶' if is_c else ' '} Streams (Enter=Menu)")
         u_title.set_class(is_u, "active-pane")
         c_title.set_class(is_c, "active-pane")
 
@@ -2479,7 +2573,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         u_tbl = self.query_one("#units-table", DataTable)
         u_tbl.add_columns("Unit", "Type", "IN", "OUT", "Status")
         c_tbl = self.query_one("#conns-table", DataTable)
-        c_tbl.add_columns("Stream", "From (Unit:port)", "To (Unit:port)", "Flags")
+        c_tbl.add_columns("#", "Stream", "From (Unit:port)", "To (Unit:port)", "Flags")
 
         self._apply_responsive_layout()
         self._refresh_views()
@@ -2488,6 +2582,8 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         else:
             self.query_one("#btn-add-unit", Button).focus()
         self._update_pane_focus_labels()
+        if self.show_launcher:
+            self._open_launcher(allow_cancel=True)
 
     def _set_status(self, message: str, *, is_error: bool = False) -> None:
         bar = self.query_one("#status-bar", Static)
@@ -2516,7 +2612,12 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
             ut = str(u.get("unit_type", ""))
             nin = len(info["incoming"].get(un, []))
             nout = len(info["outgoing"].get(un, []))
-            st = Text("ISOLATED", style="bold red") if un in info["isolated_units"] else Text("OK", style="green")
+            if un in info["isolated_units"]:
+                st = Text("ISOLATED", style="bold red")
+            elif (ut == "Feed" and nout == 0) or (ut == "Product" and nin == 0) or (ut not in ("Feed", "Product") and (nin == 0 or nout == 0)):
+                st = Text("WARN", style="bold yellow")
+            else:
+                st = Text("OK", style="green")
             u_tbl.add_row(un, ut, str(nin), str(nout), st, key=un)
         if units:
             target_r = min(prev_u_row, len(units) - 1)
@@ -2529,14 +2630,13 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         c_tbl = self.query_one("#conns-table", DataTable)
         prev_c_row = c_tbl.cursor_row if c_tbl.row_count > 0 else 0
         c_tbl.clear()
-        for c in conns:
+        for number, c in enumerate(conns, start=1):
             sn = str(c["stream_name"])
-            src = f"{c.get('from_unit')}:{c.get('from_port')}"
-            dst = f"{c.get('to_unit')}:{c.get('to_port')}"
+            src, dst = _stream_endpoints(c)
             flags = Text("TEAR ↺", style="bold yellow") if c.get("is_tear") else Text("")
             if sn in info["dangling_connections"]:
                 flags = Text("BROKEN", style="bold red")
-            c_tbl.add_row(sn, src, dst, flags, key=sn)
+            c_tbl.add_row(str(number), Text(sn), Text(src), Text(dst), flags, key=sn)
         if conns:
             target_c = min(prev_c_row, len(conns) - 1)
             c_tbl.move_cursor(row=target_c)
@@ -2549,33 +2649,39 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
     def _refresh_map_and_detail(self, info: dict[str, Any] | None = None) -> None:
         if info is None:
             info = inspect_topology_connections(self.fs_dict)
-        map_w = max(56, min(110, (self.size.width or 100) - 4))
-        map_h = 7 if (self.size.height or 30) < 34 else 13
-        map_lines = _draw_2d_map(
-            info,
-            width=map_w,
-            height=map_h,
-            color=False,
-            selected_unit=self._selected_unit,
-            selected_stream=self._selected_stream,
-        )
-        map_widget = self.query_one("#map-panel", Static)
-        map_widget.update("\n".join(map_lines))
-        map_widget.set_class(not self.show_map, "hidden")
+        focused_streams = self.focused is self.query_one("#conns-table", DataTable)
+        flow = Text(overflow="fold")
+        flow.append("Flow", style="bold")
+        selected = None
+        for number, conn in enumerate(info["connections"], start=1):
+            is_selected = str(conn["stream_name"]) == self._selected_stream
+            if is_selected:
+                selected = (number, conn)
+            highlight = is_selected if focused_streams else self._selected_unit in (
+                conn.get("from_unit"), conn.get("to_unit"),
+            )
+            flow.append("\n")
+            flow.append(_flow_line(conn, number), style="reverse" if highlight else None)
+        if not info["connections"]:
+            flow.append("\n(No streams)", style="dim")
+        self.query_one("#flow-lines", Static).update(flow)
 
         det = self.query_one("#detail-bar", Static)
-        if self.focused is self.query_one("#conns-table", DataTable) and self._selected_stream:
-            cn = next((c for c in info["connections"] if c["stream_name"] == self._selected_stream), None)
-            if cn:
-                tear_s = "[yellow]YES (Tear ↺)[/yellow]" if cn.get("is_tear") else "No"
-                det.update(
-                    f"[bold yellow]Stream: {cn['stream_name']}[/bold yellow]   (Enter = Stream Menu)\n"
-                    f"  Route: {cn['from_unit']}:{cn['from_port']}  --->  {cn['to_unit']}:{cn['to_port']}\n"
-                    f"  Tear : {tear_s}"
-                )
-                return
+        if focused_streams and selected:
+            number, conn = selected
+            src, dst = _stream_endpoints(conn)
+            stream = Text()
+            stream.append(f"Stream #{number} {conn['stream_name']}", style="bold yellow")
+            if conn.get("is_tear"):
+                stream.append(" [TEAR ↺]", style="yellow")
+            stream.append(f"  (Enter = Stream Menu)\n  From: {src}\n    To: {dst}")
+            det.update(stream)
+            return
 
         if self._selected_unit:
+            u_obj = next((u for u in info["units"] if str(u.get("name")) == self._selected_unit), None)
+            u_type = str(u_obj.get("unit_type", "")) if u_obj else ""
+            u_summary = summarize_unit_params(u_obj) if u_obj else ""
             ins = ", ".join(
                 f"{c['stream_name']}({c['from_unit']}->{c['to_port']})"
                 for c in info["incoming"].get(self._selected_unit, [])
@@ -2584,13 +2690,25 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
                 f"{c['stream_name']}({c['from_port']}->{c['to_unit']})"
                 for c in info["outgoing"].get(self._selected_unit, [])
             ) or "none"
-            det.update(
-                f"[bold green]Unit: {self._selected_unit}[/bold green]   (Enter = Unit Menu)\n"
-                f"  IN : {ins}\n"
-                f"  OUT: {outs}"
-            )
+            unit = Text()
+            unit.append(f"Unit: {self._selected_unit}", style="bold green")
+            if u_type:
+                unit.append(f" ({u_type})", style="cyan")
+            unit.append("  (Enter=編集/メニュー)")
+            if u_summary:
+                unit.append(f"  |  {u_summary}", style="dim")
+            unit.append(f"\n  IN : {ins}   |   OUT: {outs}")
+            unit_warn = next((w for w in info["warnings"] if f"'{self._selected_unit}'" in w), None)
+            first_warn = unit_warn or (info["warnings"][0] if info["warnings"] else None)
+            if first_warn:
+                unit.append(f"\n  ⚠ {first_warn}  → 「+ Flow」で接続または Enter で編集", style="bold yellow")
+            det.update(unit)
         else:
-            det.update("[yellow]Empty flowsheet — press Enter on '+ Add Unit' above to start.[/yellow]")
+            det.update(
+                "[yellow]空のフローシート — Step 1:「+ Unit」で Feed → 処理機器 → Product を追加 → "
+                "Step 2: 各機器で Enter→条件編集 → Step 3:「+ Flow」で接続 → Step 4:「Run/目標」で実行。"
+                "（「開始/切替」で前の検討再開・テンプレート読込可）[/yellow]"
+            )
 
     def on_key(self, event: events.Key) -> None:
         focused = self.focused
@@ -2651,14 +2769,20 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         self._selected_unit = u_name
         unit_obj = next((u for u in self.fs_dict.get("units", []) if u.get("name") == u_name), None)
         actions: list[tuple[str, str]] = []
-        if unit_obj and unit_obj.get("unit_type") in ("Absorber", "Stripper"):
-            actions.append(("edit_column", "Edit Column Specs (塔サイズ・Rate-Based 編集)"))
-        if unit_obj and unit_obj.get("unit_type") == "SolventMakeup":
+        u_type = str(unit_obj.get("unit_type", "")) if unit_obj else ""
+        if u_type == "Feed":
+            actions.append(("edit_feed", "Edit Feed Conditions (温度・圧力・組成 / プリセット)"))
+        elif u_type in ("Absorber", "Stripper", "Column"):
+            actions.append(("edit_column", "Edit Column Specs (塔サイズ・圧力・Rate-Based 編集)"))
+        elif u_type == "SolventMakeup":
             actions.append(("edit_blend", "Edit Solvent Blend / Amine Flows"))
+        elif u_type and u_type != "Product":
+            actions.append(("edit_params", f"Edit {u_type} Parameters (機器条件・物性モデル編集)"))
         actions.extend(
             [
                 ("connect", f"+ Add Flow from {u_name}"),
                 ("add_unit", "+ Add New Unit"),
+                ("fs_settings", "Flowsheet Settings (名前・化学系・物性モデル)"),
                 ("delete", f"Delete {u_name}"),
                 ("save", "Save Flowsheet JSON"),
                 ("tutorial", "📖 Tutorial (操作ガイド)"),
@@ -2684,6 +2808,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
                 [
                     ("toggle_tear", "Toggle Tear [TEAR ↺]"),
                     ("add_flow", "+ Add New Flow"),
+                    ("fs_settings", "Flowsheet Settings (名前・化学系・物性モデル)"),
                     ("delete", f"Delete {s_name}"),
                     ("save", "Save Flowsheet JSON"),
                     ("tutorial", "📖 Tutorial (操作ガイド)"),
@@ -2693,20 +2818,61 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         )
 
     def _handle_unit_action(self, u_name: str, action: str | None) -> None:
-        if action == "edit_column":
+        if action == "edit_feed":
+            self._open_edit_feed(u_name)
+        elif action == "edit_column":
             self._open_edit_column(u_name)
         elif action == "edit_blend":
             self._open_edit_solvent_blend(u_name)
+        elif action == "edit_params":
+            self._open_edit_unit_params(u_name)
         elif action == "connect":
             self._open_add_flow(preferred_src=u_name)
         elif action == "add_unit":
             self._open_add_unit()
+        elif action == "fs_settings":
+            self._open_flowsheet_settings()
         elif action == "delete":
             self._confirm_delete_unit(u_name)
         elif action == "save":
             self._open_save()
         elif action == "tutorial":
             self.push_screen(StageTutorialModal("topology_menu"))
+
+    def _open_edit_feed(self, u_name: str) -> None:
+        unit_obj = next((u for u in self.fs_dict.get("units", []) if u.get("name") == u_name), None)
+        if not unit_obj:
+            return
+        sys_id = str(self.fs_dict.get("chemical_system_id", ""))
+
+        def _on_apply(res: dict[str, Any] | None) -> None:
+            if res is None:
+                return
+            unit_obj["params"] = res
+            self.dirty = True
+            self._refresh_views()
+            self._set_status(f"Updated Feed '{u_name}': {summarize_unit_params(unit_obj)}")
+
+        self.push_screen(EditFeedModal(u_name, unit_obj.get("params") or {}, sys_id), callback=_on_apply)
+
+    def _open_edit_unit_params(self, u_name: str) -> None:
+        unit_obj = next((u for u in self.fs_dict.get("units", []) if u.get("name") == u_name), None)
+        if not unit_obj:
+            return
+
+        def _on_apply(res: dict[str, Any] | None) -> None:
+            if res is None:
+                return
+            unit_obj["params"] = res["params"]
+            if res.get("property_package"):
+                unit_obj["property_package"] = res["property_package"]
+            else:
+                unit_obj.pop("property_package", None)
+            self.dirty = True
+            self._refresh_views()
+            self._set_status(f"Updated '{u_name}': {summarize_unit_params(unit_obj)}")
+
+        self.push_screen(EditUnitParamsModal(unit_obj), callback=_on_apply)
 
     def _open_edit_column(self, u_name: str) -> None:
         unit_obj = next((u for u in self.fs_dict.get("units", []) if u.get("name") == u_name), None)
@@ -2720,6 +2886,12 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
                 return
             params["stage_model"] = res["stage_model"]
             params["n_stages"] = res["n_stages"]
+            if res.get("P_top") is not None:
+                params["P_top"] = res["P_top"]
+            if res.get("P_bot") is not None:
+                params["P_bot"] = res["P_bot"]
+            if res.get("reboiler_duty") is not None:
+                params["reboiler_duty"] = res["reboiler_duty"]
             if res["stage_model"] == "rate_based":
                 params["internals"] = res["internals"]
             else:
@@ -2795,12 +2967,128 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
             self._set_status(f"Stream '{s_name}' tear = {state}.")
         elif action == "add_flow":
             self._open_add_flow(preferred_src=self._selected_unit)
+        elif action == "fs_settings":
+            self._open_flowsheet_settings()
         elif action == "delete":
             self._confirm_delete_stream(s_name)
         elif action == "save":
             self._open_save()
         elif action == "tutorial":
             self.push_screen(StageTutorialModal("topology_menu"))
+
+    def _load_flowsheet_dict(
+        self,
+        fs_dict: dict[str, Any],
+        *,
+        save_path: str | Path | None = None,
+        source_label: str = "Loaded flowsheet",
+    ) -> None:
+        self.fs_dict = copy.deepcopy(fs_dict)
+        if save_path:
+            self.save_path = str(save_path)
+            self._explicit_save_path = True
+        else:
+            self.save_path = _default_save_filename(self.fs_dict)
+            self._explicit_save_path = False
+        self.dirty = False
+        self._selected_unit = None
+        self._selected_stream = None
+        self._refresh_views()
+        if self.fs_dict.get("units"):
+            self.query_one("#units-table", DataTable).focus()
+        else:
+            self.query_one("#btn-add-unit", Button).focus()
+        self._update_pane_focus_labels()
+        self._set_status(source_label)
+
+    def _open_launcher(self, *, allow_cancel: bool = True) -> None:
+        def _on_choice(res: dict[str, Any] | None) -> None:
+            if not res:
+                return
+            act = res.get("action")
+            if act == "load" and isinstance(res.get("flowsheet"), dict):
+                self._load_flowsheet_dict(
+                    res["flowsheet"],
+                    save_path=res.get("save_path"),
+                    source_label=str(res.get("source_label") or "Loaded flowsheet."),
+                )
+            elif act == "new_blank":
+                def _on_blank_cfg(cfg: dict[str, Any] | None) -> None:
+                    if not cfg:
+                        return
+                    blank = make_blank_flowsheet(
+                        name=cfg["name"],
+                        chemical_system_id=cfg["chemical_system_id"],
+                        property_package=cfg["property_package"],
+                    )
+                    self._load_flowsheet_dict(
+                        blank,
+                        save_path=None,
+                        source_label=(
+                            f"Created blank flowsheet '{blank['name']}' "
+                            f"({blank['chemical_system_id']} / {blank['property_package']}). "
+                            "Step 1: Press Enter on '+ Unit' to add Feed."
+                        ),
+                    )
+
+                self.push_screen(
+                    FlowsheetSettingsModal(
+                        name="New Process Flowsheet",
+                        chemical_system_id=str(self.fs_dict.get("chemical_system_id") or ""),
+                        property_package=str(self.fs_dict.get("property_package") or "kent_eisenberg"),
+                        title="New Blank Flowsheet (新規フローシートの初期設定)",
+                        ok_label="Create Blank",
+                    ),
+                    callback=_on_blank_cfg,
+                )
+            elif act == "open_path":
+                def _on_file(file_res: dict[str, Any] | None) -> None:
+                    if not file_res:
+                        return
+                    self._load_flowsheet_dict(
+                        file_res["flowsheet"],
+                        save_path=file_res.get("save_path"),
+                        source_label=f"Opened {file_res.get('save_path')}",
+                    )
+
+                self.push_screen(OpenFileModal(self.save_path), callback=_on_file)
+            elif act == "settings":
+                self._open_flowsheet_settings()
+
+        self.push_screen(
+            StartLauncherModal(
+                run_dir=self.run_dir,
+                has_active_flowsheet=bool(self.fs_dict.get("units")),
+                allow_cancel=allow_cancel,
+            ),
+            callback=_on_choice,
+        )
+
+    def _open_flowsheet_settings(self) -> None:
+        def _on_cfg(cfg: dict[str, Any] | None) -> None:
+            if not cfg:
+                return
+            self.fs_dict["name"] = cfg["name"]
+            self.fs_dict["chemical_system_id"] = cfg["chemical_system_id"]
+            self.fs_dict["property_package"] = cfg["property_package"]
+            self.dirty = True
+            self._refresh_views()
+            self._set_status(
+                f"Updated flowsheet settings: {cfg['name']} | {cfg['chemical_system_id']} ({cfg['property_package']})."
+            )
+
+        self.push_screen(
+            FlowsheetSettingsModal(
+                name=str(self.fs_dict.get("name") or "Flowsheet"),
+                chemical_system_id=str(self.fs_dict.get("chemical_system_id") or ""),
+                property_package=str(self.fs_dict.get("property_package") or "kent_eisenberg"),
+            ),
+            callback=_on_cfg,
+        )
+
+    @on(Button.Pressed, "#btn-project")
+    def _btn_project(self) -> None:
+        self._open_launcher(allow_cancel=True)
 
     @on(Button.Pressed, "#btn-fit")
     def _btn_fit(self) -> None:
@@ -2821,7 +3109,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
     @on(Button.Pressed, "#btn-toggle-tear")
     def _btn_toggle_tear(self) -> None:
         if not self._selected_stream:
-            self._set_status("Select a stream in Connections first.", is_error=True)
+            self._set_status("Select a stream in Streams first.", is_error=True)
             return
         state = toggle_connection_tear(self.fs_dict, self._selected_stream)
         self.dirty = True
@@ -2845,7 +3133,7 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         self.show_map = not self.show_map
         self._apply_responsive_layout()
         self._refresh_map_and_detail()
-        self._set_status(f"2D Topology Map {'ON' if self.show_map else 'OFF'}.")
+        self._set_status(f"Flow {'ON' if self.show_map else 'OFF'}.")
 
     @on(Button.Pressed, "#btn-save")
     def _btn_save(self) -> None:
@@ -2980,18 +3268,32 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
         def _on_spec(spec: dict[str, Any] | None) -> None:
             if spec is None:
                 return
+            rid = generate_run_id()
+            self._last_run_id = rid
             obj_btn.disabled = True
             obj_btn.label = "Running..."
-            self._set_status(f"Running objectives ({spec.get('mode', 'evaluate')}) in background...")
-            self._run_objectives_worker(copy.deepcopy(self.fs_dict), spec)
+            self._set_status(
+                f"Running [{rid}] ({spec.get('mode', 'evaluate')}) in background..."
+            )
+            self._run_objectives_worker(copy.deepcopy(self.fs_dict), spec, rid)
 
         self.push_screen(ObjectivesModal(self.fs_dict), callback=_on_spec)
 
     @work(thread=True, exclusive=True)
-    def _run_objectives_worker(self, fs_snapshot: dict[str, Any], spec: dict[str, Any]) -> None:
-        """Execute flowsheet objectives off the UI thread so the terminal never freezes."""
+    def _run_objectives_worker(
+        self, fs_snapshot: dict[str, Any], spec: dict[str, Any], run_id: str
+    ) -> None:
+        """Execute flowsheet objectives off the UI thread with unified Run Store tracking."""
         try:
-            res = run_with_objectives(fs_snapshot, spec)
+            res, _ = execute_objectives(
+                fs_snapshot,
+                spec,
+                interface="tui",
+                record_run=True,
+                run_dir=self.run_dir,
+                flowsheet_path=self.save_path if self._explicit_save_path else None,
+                run_id=run_id,
+            )
             self.call_from_thread(self._on_objectives_finished, res, None)
         except Exception as exc:
             self.call_from_thread(self._on_objectives_finished, None, str(exc))
@@ -3005,20 +3307,22 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
             self._set_status(f"Objectives failed: {error}", is_error=True)
             return
 
+        rid_note = f" [{res['run_id']}]" if res.get("run_id") else ""
+
         def _on_res_close(apply_opt: Any) -> None:
             if isinstance(apply_opt, dict):
                 self.fs_dict = copy.deepcopy(apply_opt)
                 self.dirty = True
                 self._refresh_views()
-                self._set_status("Applied selected Pareto solution to flowsheet.")
+                self._set_status(f"Applied selected Pareto solution to flowsheet.{rid_note}")
             elif apply_opt and isinstance(res.get("optimal_flowsheet"), dict):
                 self.fs_dict = copy.deepcopy(res["optimal_flowsheet"])
                 self.dirty = True
                 self._refresh_views()
-                self._set_status("Applied solved parameters from objectives run.")
+                self._set_status(f"Applied solved parameters from objectives run.{rid_note}")
             else:
                 passed_txt = "ALL PASS" if res.get("all_passed") else "SOME FAILED"
-                self._set_status(f"Objectives completed ({passed_txt}).")
+                self._set_status(f"Objectives completed ({passed_txt}).{rid_note}")
 
         self.push_screen(ObjectivesResultModal(res, fs_dict=self.fs_dict), callback=_on_res_close)
 
@@ -3038,11 +3342,18 @@ class ChemSimTopologyApp(App[dict[str, Any]]):
 
 
 def run_textual_topology_tui(
-    flowsheet: Any,
+    flowsheet: Any = None,
     *,
     save_path: str | Path | None = None,
+    show_launcher: bool = False,
+    run_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run the Rich + Textual interactive topology TUI and return the edited flowsheet dict."""
-    app = ChemSimTopologyApp(flowsheet, save_path=save_path)
+    app = ChemSimTopologyApp(
+        flowsheet,
+        save_path=save_path,
+        show_launcher=show_launcher,
+        run_dir=run_dir,
+    )
     result = app.run()
     return result if isinstance(result, dict) else app.fs_dict

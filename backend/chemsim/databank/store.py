@@ -264,6 +264,11 @@ def _read_raw_store(store_path: Path) -> dict[str, Any]:
         return {"components": {}, "systems": {}}
 
 
+def read_custom_store(path: str | Path | None = None) -> dict[str, Any]:
+    """Read raw custom components/systems dict from the active JSON store."""
+    return _read_raw_store(get_store_path(path))
+
+
 def _write_raw_store(store_path: Path, data: dict[str, Any]) -> None:
     store_path.parent.mkdir(parents=True, exist_ok=True)
     store_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")

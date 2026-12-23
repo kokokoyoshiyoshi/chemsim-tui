@@ -111,6 +111,7 @@ def import_solvent_pipeline(
 
     warnings: list[str] = []
     fit_reports: dict[str, Any] = {}
+    fit_details: dict[str, Any] = {}
     transport_params: dict[str, Any] = dict(
         (spec.get("enrtl_params") or {}).get("transport_params", {})
     )
@@ -138,6 +139,7 @@ def import_solvent_pipeline(
         psat_params = _pad4(psat_res["psat_params"]) or psat_params
         dh_vap_ref = float(psat_res["dh_vap_ref"])
         fit_reports["psat"] = psat_res["metrics"]
+        fit_details["psat"] = psat_res
 
     if cp_csv and cp_csv.strip():
         cp_rows = normalize_points(None, cp_csv, mw_g_mol=mw_g_mol)
@@ -145,6 +147,7 @@ def import_solvent_pipeline(
         cp_res = fit_liquid_cp(mw_g_mol=mw_g_mol, csv_text=cp_csv)
         cp_liq_coeffs = (float(cp_res["cp_liq_coeffs"][0]), float(cp_res["cp_liq_coeffs"][1]))
         fit_reports["cp_liq"] = cp_res["metrics"]
+        fit_details["cp_liq"] = cp_res
 
     if density_csv and density_csv.strip():
         dens_rows = normalize_points(None, density_csv)
@@ -164,6 +167,7 @@ def import_solvent_pipeline(
                     float(pure_d["density_params"][1]),
                 )
             fit_reports["loaded_density"] = ld_res["metrics"]
+            fit_details["loaded_density"] = ld_res
         else:
             d_res = fit_liquid_density(csv_text=density_csv)
             density_params = (
@@ -171,6 +175,7 @@ def import_solvent_pipeline(
                 float(d_res["density_params"][1]),
             )
             fit_reports["density"] = d_res["metrics"]
+            fit_details["density"] = d_res
 
     if viscosity_csv and viscosity_csv.strip():
         mu_rows = normalize_points(None, viscosity_csv, default_wt_frac=default_wt_frac)
@@ -178,6 +183,7 @@ def import_solvent_pipeline(
         mu_res = fit_loaded_viscosity(csv_text=viscosity_csv, default_wt_frac=default_wt_frac)
         transport_params.update(mu_res["transport_params"])
         fit_reports["viscosity"] = mu_res["metrics"]
+        fit_details["viscosity"] = mu_res
 
     # 2. VLE fitting (Kent-Eisenberg + optional e-NRTL)
     kp_tuple = _pad4(spec.get("protonation_lnK_coeffs"))
@@ -206,6 +212,7 @@ def import_solvent_pipeline(
         if forms_carbamate and ke_res.get("carbamate_lnK_coeffs"):
             kc_tuple = _pad4(ke_res["carbamate_lnK_coeffs"])
         fit_reports["vle_ke"] = ke_res["metrics"]
+        fit_details["vle_ke"] = ke_res
         if ke_res["metrics"]["aard_pct"] > 25.0:
             warnings.append(
                 f"[vle_ke] High AARD ({ke_res['metrics']['aard_pct']:.1f}%); check data units or forms_carbamate setting."
@@ -226,6 +233,7 @@ def import_solvent_pipeline(
                 if padded is not None:
                     enrtl_true_k[str(k)] = padded
             fit_reports["vle_enrtl"] = enrtl_res["metrics"]
+            fit_details["vle_enrtl"] = enrtl_res
 
     if kp_tuple is None:
         raise ValueError(
@@ -245,9 +253,13 @@ def import_solvent_pipeline(
             csv_text=heat_csv,
             default_wt_frac=default_wt_frac,
         )
-        dh_carb = float(heat_res["dh_abs_carbamate"]) if forms_carbamate else 0.0
-        dh_bicarb = float(heat_res["dh_abs_bicarbonate"])
+        dh_carb = (
+            float(heat_res.get("dh_abs_carbamate_J_mol", heat_res.get("dh_abs_carbamate", dh_carb)))
+            if forms_carbamate else 0.0
+        )
+        dh_bicarb = float(heat_res.get("dh_abs_bicarbonate_J_mol", heat_res.get("dh_abs_bicarbonate", dh_bicarb)))
         fit_reports["absorption_heat"] = heat_res["metrics"]
+        fit_details["absorption_heat"] = heat_res
 
     if transport_params:
         enrtl_params["transport_params"] = transport_params
@@ -315,6 +327,7 @@ def import_solvent_pipeline(
             if transport_params:
                 new_sys.enrtl_params["transport_params"] = transport_params
             fit_reports["vle_enrtl_ion_pair"] = ip_res["metrics"]
+            fit_details["vle_enrtl_ion_pair"] = ip_res
         finally:
             if prev_c is not None:
                 COMPONENT_DATABANK[amine_name] = prev_c
@@ -340,5 +353,6 @@ def import_solvent_pipeline(
         "store_path": store_path,
         "warnings": warnings,
         "fit_reports": fit_reports,
+        "fit_details": fit_details,
         "enrtl_params": new_sys.enrtl_params,
     }

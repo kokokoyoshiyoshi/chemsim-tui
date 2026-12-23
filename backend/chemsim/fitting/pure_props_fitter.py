@@ -8,8 +8,9 @@ from typing import Any
 import numpy as np
 from scipy.optimize import brentq, least_squares
 
-from chemsim.core.units import R_GAS, T_REF, C_to_K, K_to_C
+from chemsim.core.units import R_GAS, T_REF, K_to_C
 from chemsim.fitting.parsers import normalize_points
+from chemsim.fitting.statistics import compute_regression_statistics
 
 
 def fit_vapor_pressure(
@@ -45,11 +46,15 @@ def fit_vapor_pressure(
             bounds=(np.array([-50.0, -35000.0, -35.0]), np.array([350.0, -1000.0, 0.0])),
         )
         A, B, C = float(sol.x[0]), float(sol.x[1]), float(sol.x[2])
+        uncertainty = compute_regression_statistics(
+            sol.fun, sol.jac, ["A", "B", "C"], sol.x, n_obs=len(valid), regularized=True,
+        )
     else:
         # 2-parameter Antoine/Clausius-Clapeyron ln(P) = A + B/T
         X_mat = np.column_stack([np.ones_like(T_arr), 1.0 / T_arr])
         coef, *_ = np.linalg.lstsq(X_mat, ln_P, rcond=None)
         A, B, C = float(coef[0]), float(coef[1]), 0.0
+        uncertainty = compute_regression_statistics(X_mat @ coef - ln_P, X_mat, ["A", "B"], coef)
 
     def eval_psat(tk: float) -> float:
         return math.exp(min(40.0, A + B / tk + C * math.log(tk)))
@@ -88,6 +93,7 @@ def fit_vapor_pressure(
     ]
 
     return {
+        "uncertainty": uncertainty,
         "psat_model": "dippr101",
         "psat_params": [A, B, C, 0.0],
         "dh_vap_ref": dh_vap_ref,
@@ -119,10 +125,13 @@ def fit_liquid_density(
     if float(np.max(T_arr) - np.min(T_arr)) < 1.0:
         rho_ref = float(np.mean(rho_arr))
         d_rho_dt = -0.75
+        X = np.ones((len(valid), 1))
+        names, coef = ["rho_ref"], [rho_ref]
     else:
         X = np.column_stack([np.ones_like(dT), dT])
         coef, *_ = np.linalg.lstsq(X, rho_arr, rcond=None)
         rho_ref, d_rho_dt = float(coef[0]), float(coef[1])
+        names = ["rho_ref", "d_rho_dT"]
 
     rho_pred = rho_ref + d_rho_dt * dT
     rmse = float(np.sqrt(np.mean((rho_pred - rho_arr) ** 2)))
@@ -130,6 +139,7 @@ def fit_liquid_density(
     r2 = float(1.0 - np.sum((rho_pred - rho_arr) ** 2) / ss_tot) if ss_tot > 1e-12 else 1.0
 
     return {
+        "uncertainty": compute_regression_statistics(rho_pred - rho_arr, X, names, coef),
         "density_model": "linear",
         "density_params": [rho_ref, d_rho_dt],
         "metrics": {"rmse_kg_m3": rmse, "r2": r2, "n_points": len(valid)},
@@ -161,14 +171,18 @@ def fit_liquid_cp(
 
     if float(np.max(T_arr) - np.min(T_arr)) < 1.0:
         a, b = float(np.mean(cp_arr)), 0.25
+        X = np.ones((len(valid), 1))
+        names, coef = ["a"], [a]
     else:
         X = np.column_stack([np.ones_like(dT), dT])
         coef, *_ = np.linalg.lstsq(X, cp_arr, rcond=None)
         a, b = float(coef[0]), float(coef[1])
+        names = ["a", "b"]
 
     cp_pred = a + b * dT
     rmse = float(np.sqrt(np.mean((cp_pred - cp_arr) ** 2)))
     return {
+        "uncertainty": compute_regression_statistics(cp_pred - cp_arr, X, names, coef),
         "cp_liq_coeffs": [a, b],
         "metrics": {"rmse_J_mol_K": rmse, "n_points": len(valid)},
         "points": [
@@ -281,6 +295,7 @@ def fit_loaded_density(
     X = np.column_stack(cols)
     coef, *_ = np.linalg.lstsq(X, rho_arr, rcond=None)
     rho_pred = X @ coef
+    uncertainty = compute_regression_statistics(rho_pred - rho_arr, X, col_names, coef)
 
     params_map = {
         "rho_model": "loaded_poly",
@@ -302,6 +317,7 @@ def fit_loaded_density(
     r2 = float(1.0 - np.sum(err**2) / ss_tot) if ss_tot > 1.0e-12 else 1.0
 
     return {
+        "uncertainty": uncertainty,
         "transport_params": params_map,
         "metrics": {
             "rmse_kg_m3": rmse,
@@ -381,6 +397,7 @@ def fit_loaded_viscosity(
     X = np.column_stack(cols)
     coef, *_ = np.linalg.lstsq(X, ln_mu, rcond=None)
     ln_pred = X @ coef
+    uncertainty = compute_regression_statistics(ln_pred - ln_mu, X, col_names, coef)
     mu_pred = np.exp(ln_pred)
 
     fitted = {name: float(val) for name, val in zip(col_names, coef)}
@@ -398,6 +415,7 @@ def fit_loaded_viscosity(
     r2_log = float(1.0 - np.sum((ln_pred - ln_mu) ** 2) / ss_tot) if ss_tot > 1.0e-12 else 1.0
 
     return {
+        "uncertainty": uncertainty,
         "transport_params": transport_params,
         "metrics": {
             "aard_pct": aard_pct,

@@ -12,6 +12,7 @@ from chemsim.fitting.parsers import normalize_points
 from chemsim.thermo.kent_eisenberg import KentEisenbergPackage
 from chemsim.thermo.pure_props import h_ig
 from chemsim.thermo.systems import get_system
+from chemsim.fitting.statistics import compute_regression_statistics
 
 
 def fit_absorption_heat(
@@ -193,7 +194,13 @@ def fit_absorption_heat(
                 }
             )
 
+        names = ["dh_abs_bicarbonate_J_mol"]
+        if forms_carbamate:
+            names.insert(0, "dh_abs_carbamate_J_mol")
         return {
+            "uncertainty": compute_regression_statistics(
+                dh_pred_j - dh_exp_arr, sol.jac * 1000.0, names, sol.x,
+            ),
             "amine_name": amine_name,
             "dh_abs_carbamate_J_mol": dh_carb_fit,
             "dh_abs_bicarbonate_J_mol": dh_bicarb_fit,
